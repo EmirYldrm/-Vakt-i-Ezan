@@ -22,12 +22,13 @@ Tarayıcıda belirli bir anı görmek için adrese `?an=2026-12-13T20:30:00%2B03
 - `src/sahne/gokyuzu.ts`: bir andaki güneş, ay ve renk durumu. Vakitlerin renkleri buradaki tablodadır.
 - `src/sahne/golgelendirici.ts`: sahnenin GPU kodu (rüzgâr, bulut, yıldız, ay evresi, ışıklar).
 - `src/sahne/Canlilar.tsx`: ezan vaktinde havalanan kuşlar, kelebekler, taç yapraklar. `Egim.tsx`: telefonun eğimini derinlik kaymasına çevirir (tarayıcıda fare).
-- `src/hizmet/DogaSesi.tsx`: rüzgâr, kuş ve gece sesleri; gündüz ve gece arasında yumuşakça geçer.
+- `src/hizmet/DogaSesi.tsx`: rüzgâr ve geceleri cırcır böceği sesi.
+- `src/hizmet/hava.ts`, `havaCevir.ts`: Open-Meteo'dan anlık hava (anahtarsız). Konum 10 km'ye yuvarlanır, kapalıyken istek atılmaz, çevrimdışı son ölçüm en çok 3 saat gösterilir.
 - `src/hizmet/gorunum.ts`: kullanıcının kişiselleştirebildiği görünüm seçenekleri ve varsayılanları.
 - `src/ekranlar/`, `src/bilesenler/`: arayüz. Manzara modu `Manzara.tsx`, canlı düzenleyici `GorunumPaneli.tsx`; hareketler `Uygulama.tsx` içinde.
-- `modules/vakit-widget/`: Android widget'ı (Kotlin). `widgets/VakitWidget.tsx`: iOS widget'ı.
-- `assets/sahne/`: beş vakte ait manzara dokusu, bulut şeritleri, hareket haritası ve en öndeki çiçek katmanı (`on.webp`). `assets/ses/`: doğa sesleri.
-- `araclar/`: bu dokuları `tasarim/` klasöründeki çizimlerden üreten Python betikleri; numara sırasıyla, geçici bir klasör yolu verilerek çalıştırılır. 7, 8 ve 9 yol istemez; 9 doğa seslerini sıfırdan üretir.
+- `modules/vakit-widget/`: Android widget'ı (Kotlin), tek hücre, uygulama ikonu boyunda. `widgets/VakitWidget.tsx`: iOS widget'ı.
+- `assets/sahne/`: beş vakte ait manzara dokusu, bulut şeritleri, hareket haritası, kar ve sis örtüsü (`ortu.png`) ve en öndeki çiçek katmanı (`on.webp`). `assets/ses/`: doğa sesleri.
+- `araclar/`: bu dokuları `tasarim/` klasöründeki çizimlerden üreten Python betikleri; numara sırasıyla, geçici bir klasör yolu verilerek çalıştırılır. 7, 8, 9 ve 10 yol istemez; 9 doğa seslerini sıfırdan üretir.
 
 ## Sahnenin katmanları
 
@@ -39,6 +40,7 @@ Aynı kadrajdan `sabah`, `ogle`, `ikindi`, `aksam`, `gece` adlı, gökyüzü say
 
 ## Yayından önce
 
+- Open-Meteo'nun ücretsiz servisi yalnızca ticari olmayan kullanım içindir; reklam ya da abonelik eklenirse ücretli plan gerekir.
 - Ayet meâlleri ve dua metinleri bir ilahiyatçıya kontrol ettirilmeli (`src/veri/`).
 - `USE_EXACT_ALARM` izni Google Play'de gerekçe ister; vakit bildirimleri ve widget için kullanılır.
 - 48° üstü enlemlerde imsak ve yatsı yaklaşık kuralla sınırlanır, Diyanet'in o bölgelere özel takvimiyle fark edebilir.

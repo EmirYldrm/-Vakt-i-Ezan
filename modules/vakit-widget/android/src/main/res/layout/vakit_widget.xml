@@ -1,25 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@android:id/background"
+<!-- Tek hücre. Hücre kare olmadığı için kök saydamdır; görünen yüz, uygulama ikonu boyunda ortalanmış karedir.
+     Yazılar dp ile verilir: kare büyümediği için sistem yazı boyutu büyüyünce taşmasın. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/hucre"
   android:layout_width="match_parent"
-  android:layout_height="match_parent"
-  android:background="@drawable/zemin_yatsi"
-  android:gravity="center"
-  android:orientation="vertical"
-  android:padding="10dp">
+  android:layout_height="match_parent">
 
-  <TextView android:id="@+id/baslik"
-    android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:gravity="center" android:text="@string/vakit_widget_ornek"
-    android:textColor="#E0FFF6E4" android:textSize="14sp" />
+  <LinearLayout android:id="@android:id/background"
+    android:layout_width="@dimen/vakit_widget_kare" android:layout_height="@dimen/vakit_widget_kare"
+    android:layout_gravity="center"
+    android:background="@drawable/zemin_yatsi"
+    android:clipToOutline="true"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingLeft="3dp" android:paddingRight="3dp">
 
-  <Chronometer android:id="@+id/sayac"
-    android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
-    android:includeFontPadding="false" android:layout_marginTop="4dp" android:layout_marginBottom="5dp"
-    android:maxLines="1" android:textColor="#FFF6E4" android:textSize="30sp" />
+    <TextView android:id="@+id/baslik"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:gravity="center" android:includeFontPadding="false" android:maxLines="2"
+      android:text="@string/vakit_widget_ornek"
+      android:textColor="#E0FFF6E4" android:textSize="11dp" />
 
-  <TextView android:id="@+id/saat"
-    android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:text="17:43" android:textColor="#E0FFF6E4" android:textSize="14sp" />
-</LinearLayout>
+    <Chronometer android:id="@+id/sayac"
+      android:layout_width="match_parent" android:layout_height="19dp"
+      android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8dp"
+      android:autoSizeMaxTextSize="15dp" android:autoSizeStepGranularity="0.5dp"
+      android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
+      android:gravity="center" android:includeFontPadding="false"
+      android:maxLines="1" android:textColor="#FFF6E4" />
+
+    <TextView android:id="@+id/saat"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:gravity="center" android:includeFontPadding="false" android:maxLines="1"
+      android:text="17:43" android:textColor="#E0FFF6E4" android:textSize="11dp" />
+  </LinearLayout>
+</FrameLayout>

@@ -80,7 +80,7 @@
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
-                  "systemMedium",
+                  "accessoryCircular",
                   "accessoryRectangular",
                   "accessoryInline"
                 ],

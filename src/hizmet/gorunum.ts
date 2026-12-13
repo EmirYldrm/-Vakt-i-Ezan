@@ -7,6 +7,8 @@ export type Ruzgar = 'hafif' | 'normal' | 'kuvvetli';
 export type Derinlik = 'yok' | 'hafif' | 'belirgin';
 export type DogaSesiAyari = 'kapali' | 'manzara' | 'acik';
 export type SesDuzeyi = 'kisik' | 'orta' | 'yuksek';
+/** Sahnede yağış: bulunulan yerin gerçek havası ya da elle seçilen */
+export type SahneHavasi = 'yok' | 'gercek' | 'yagmur' | 'kar' | 'sis';
 export type Bulut = 'yok' | 'az' | 'normal';
 
 /** Manzaranın üstünde, içinde bulunulan vakti ve ilerlemeyi gösteren renk */

@@ -5,11 +5,12 @@ import { Panel } from '../bilesenler/Panel';
 import { Anahtar, Cam, Satir, Secenekler, Yazi } from '../bilesenler/temel';
 import { ayarla, useAyarlar } from '../hizmet/ayarlar';
 import { bildirimIzni } from '../hizmet/bildirim';
+import type { Hava } from '../hizmet/havaCevir';
 import { useTema } from '../tema';
 import { VAKIT_ADI } from '../vakit/durum';
 import { VAKITLER, YONTEMLER, type VakitAdi, type YontemAdi } from '../vakit/hesap';
 
-export function AyarlarEkrani({ konumAc, onizle, manzaraAc, duzenle, ezanIzle }: Record<'konumAc' | 'onizle' | 'manzaraAc' | 'duzenle' | 'ezanIzle', () => void>) {
+export function AyarlarEkrani({ konumAc, onizle, manzaraAc, duzenle, ezanIzle, hava }: Record<'konumAc' | 'onizle' | 'manzaraAc' | 'duzenle' | 'ezanIzle', () => void> & { hava: Hava | null }) {
   const t = useTema();
   const a = useAyarlar();
   const [panel, setPanel] = useState<'yontem' | 'duzeltme' | null>(null);
@@ -53,6 +54,17 @@ export function AyarlarEkrani({ konumAc, onizle, manzaraAc, duzenle, ezanIzle }:
         </View>
       </Bolum>
 
+      <Bolum ad="Hava durumu">
+        <Satir baslik="Hava durumunu göster" alt={!a.hava ? 'Kapalı' : hava ? `Şu an ${hava.sicaklik}°, ${hava.ad.toLocaleLowerCase('tr')}` : 'Bağlantı kurulunca ana ekranda görünür'} sag={<Anahtar etiket="Hava durumunu göster" deger={a.hava} degis={(x) => ayarla({ hava: x })} />} />
+        <View style={{ padding: 18, paddingTop: 12, gap: 10 }}>
+          <Yazi k="orta">Manzaradaki hava</Yazi>
+          <Secenekler liste={[{ d: 'yok', ad: 'Sakin' }, { d: 'gercek', ad: 'Gerçek' }, { d: 'yagmur', ad: 'Yağmur' }, { d: 'kar', ad: 'Kar' }, { d: 'sis', ad: 'Sis' }]} deger={a.havaSahne} sec={(havaSahne) => ayarla({ havaSahne })} />
+          <Yazi boy={13} renk={t.soluk} style={{ lineHeight: 18 }}>
+            {a.havaSahne === 'gercek' && !a.hava ? 'Gerçek hava için yukarıdaki anahtarı aç. ' : ''}Hava için yaklaşık konumun (10 km) Open-Meteo’ya gönderilir. Kapatırsan hiçbir şey gönderilmez. Hava verisi: Open-Meteo.com, CC BY 4.0
+          </Yazi>
+        </View>
+      </Bolum>
+
       <Bolum ad="Atmosfer">
         <Satir baslik="Ezan vaktinde canlansın" alt="Vakit girince kandiller yanar, beyaz kuşlar havalanır, camiden ışık yayılır" sag={<Anahtar etiket="Ezan vaktinde canlansın" deger={a.ezanAni} degis={(ezanAni) => ayarla({ ezanAni })} />} />
         <Satir baslik="Ezan anını izle" alt="Vakti beklemeden bir kez oynat" onPress={ezanIzle} sag={ok} />
@@ -60,7 +72,7 @@ export function AyarlarEkrani({ konumAc, onizle, manzaraAc, duzenle, ezanIzle }:
           <Yazi k="orta">Doğa sesleri</Yazi>
           <Secenekler liste={[{ d: 'kapali', ad: 'Kapalı' }, { d: 'manzara', ad: 'Manzarada' }, { d: 'acik', ad: 'Her zaman' }]} deger={a.dogaSesi} sec={(dogaSesi) => ayarla({ dogaSesi })} />
           {a.dogaSesi !== 'kapali' && <Secenekler liste={[{ d: 'kisik', ad: 'Kısık' }, { d: 'orta', ad: 'Orta' }, { d: 'yuksek', ad: 'Yüksek' }]} deger={a.sesDuzeyi} sec={(sesDuzeyi) => ayarla({ sesDuzeyi })} />}
-          <Yazi boy={13} renk={t.soluk} style={{ lineHeight: 18 }}>Gündüz kuşlar, gece cırcır böcekleri ve hafif rüzgâr. Vakit girince birkaç dakika kısılır, uygulamadan çıkınca susar.</Yazi>
+          <Yazi boy={13} renk={t.soluk} style={{ lineHeight: 18 }}>Hafif rüzgâr, geceleri cırcır böcekleri. Vakit girince birkaç dakika kısılır, uygulamadan çıkınca susar.</Yazi>
         </View>
       </Bolum>
 

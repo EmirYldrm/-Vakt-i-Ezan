@@ -32,6 +32,21 @@ const VakitWidget = (p: VakitWidgetProps, ortam: WidgetEnvironment) => {
   const aile = ortam.widgetFamily;
 
   if (aile === 'accessoryInline') return <Text>{p.bitti ? 'Vakt-i Ezan' : `${p.ad} ${p.saat}`}</Text>;
+  // Kilit ekranındaki yuvarlak: bir uygulama ikonu boyunda
+  if (aile === 'accessoryCircular')
+    return p.bitti ? (
+      <VStack modifiers={[zemin]}><Text modifiers={[font({ size: 13, weight: 'medium' })]}>Aç</Text></VStack>
+    ) : (
+      <VStack spacing={0} modifiers={[zemin]}>
+        <Text modifiers={[font({ size: 10, weight: 'medium' })]}>{p.ad}</Text>
+        <Text
+          timerInterval={{ lower: new Date(p.bas), upper: new Date(p.son) }}
+          countsDown
+          modifiers={[font({ size: 14, weight: 'semibold' }), monospacedDigit(), multilineTextAlignment('center'), minimumScaleFactor(0.6)]}
+        />
+        <Text modifiers={[font({ size: 10 })]}>{p.saat}</Text>
+      </VStack>
+    );
   const kilit = aile === 'accessoryRectangular';
   const renk = kilit ? [] : [foregroundStyle(yazi)];
   if (p.bitti)
@@ -46,7 +61,7 @@ const VakitWidget = (p: VakitWidgetProps, ortam: WidgetEnvironment) => {
       <Text
         timerInterval={{ lower: new Date(p.bas), upper: new Date(p.son) }}
         countsDown
-        modifiers={[font({ size: kilit ? 24 : aile === 'systemMedium' ? 44 : 31, weight: 'semibold' }), monospacedDigit(), multilineTextAlignment('center'), minimumScaleFactor(0.7), ...renk]}
+        modifiers={[font({ size: kilit ? 24 : 31, weight: 'semibold' }), monospacedDigit(), multilineTextAlignment('center'), minimumScaleFactor(0.7), ...renk]}
       />
       <Text modifiers={[font({ size: kilit ? 12 : 15 }), ...renk]}>{p.saat}</Text>
     </VStack>

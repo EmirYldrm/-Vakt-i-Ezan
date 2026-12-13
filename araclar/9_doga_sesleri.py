@@ -1,4 +1,4 @@
-"""Doğa seslerini sıfırdan üretir (kayıt kullanılmaz, telif yoktur): rüzgâr, kuşlar, cırcır böcekleri.
+"""Doğa seslerini sıfırdan üretir (kayıt kullanılmaz, telif yoktur): rüzgâr, cırcır böcekleri.
 Her dosyanın başı ve sonu sessizliğe yakın biter; cihaz döngüde küçük bir boşluk bıraksa bile duyulmaz."""
 import numpy as np, sys
 from scipy.io import wavfile
@@ -29,21 +29,7 @@ def ot(sure, f0, f1, egri=0., titre=(0, 0), armonik=.12):
     """tek ıslık: frekansı f0→f1 kayar, yay çizer, isterse titrer"""
     m = int(sure * F); t = np.linspace(0, 1, m); f = f0 + (f1 - f0) * t + egri * np.sin(np.pi * t) + titre[1] * np.sin(2 * np.pi * titre[0] * t * sure)
     a = 2 * np.pi * np.cumsum(f) / F; z = np.sin(np.pi * t) ** 1.3; return (np.sin(a) + armonik * np.sin(2 * a)) * z
-n = 44 * F; x = np.zeros(n)
 def koy(s, sn, g): i = int(sn * F); x[i:i + len(s)] += s[:max(0, n - i)] * g
-def ispinoz(t0, g):                                      # alçalan kısa dizi
-    for i in range(r.integers(5, 8)): koy(ot(.075 + .006 * i, 3900 - 170 * i, 3350 - 170 * i, 180), t0 + i * .125, g * (.6 + .08 * i))
-def bulbul(t0, g):                                       # uzun yumuşak ıslıklar, ardından tril
-    for i in range(3): koy(ot(.26, 2350 + 40 * i, 2500 + 40 * i, 90), t0 + i * .42, g * (.45 + .18 * i))
-    koy(ot(.62, 2900, 2750, 0, (21, 190)), t0 + 1.42, g * .8)
-def serce(t0, g):
-    for i in range(r.integers(2, 5)): koy(ot(.06, 3300, 4000, 420, armonik=.2), t0 + i * r.uniform(.2, .34), g * r.uniform(.5, .9))
-def kumru(t0, g):                                        # uzaktan "gu-guuk-guk"
-    for d, u, f in ((0, .22, 520), (.34, .55, 560), (1.02, .30, 515)): koy(ot(u, f * .96, f, 22, armonik=.05), t0 + d, g)
-olay = [(1.5, ispinoz, .55), (5.2, serce, .30), (8.0, bulbul, .50), (12.6, kumru, .60), (16.4, ispinoz, .34), (19.3, serce, .42), (22.4, bulbul, .30), (26.8, kumru, .42), (29.6, ispinoz, .50), (33.0, serce, .26), (35.2, bulbul, .44), (40.0, ispinoz, .26)]
-for t0, fn, g in olay: fn(t0 + r.uniform(-.2, .2), g)
-f = np.fft.rfftfreq(n, 1 / F); x = np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (f / 4200) ** 4), n)     # uzaklık: tiz yumuşar
-yaz('kuslar', kenar(yanki(x, 1.5, .34), .6), .42)
 
 # gece: üç cırcır böceği, her biri kendi ritminde; yanında çok hafif gece havası
 n = 32 * F; t = np.arange(n) / F; x = np.zeros(n)

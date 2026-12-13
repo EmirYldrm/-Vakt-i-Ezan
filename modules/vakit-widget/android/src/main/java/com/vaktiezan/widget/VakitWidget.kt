@@ -8,18 +8,22 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Sonraki vakte kalan süre. Geri sayımı sistemin Chronometer'ı yürütür; uygulama çalışmaz, pil harcanmaz.
+ * Sonraki vakte kalan süre, bir uygulama ikonu boyunda. Geri sayımı sistemin Chronometer'ı yürütür; uygulama çalışmaz, pil harcanmaz.
  * Vakit girince bir alarm widget'ı sıradaki vakte geçirir.
  */
 class VakitWidget : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = ciz(context)
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, secenekler: Bundle) = ciz(context)
 
   override fun onReceive(context: Context, intent: Intent) {
     when (intent.action) {
@@ -65,10 +69,26 @@ class VakitWidget : AppWidgetProvider() {
 
       val simdi = System.currentTimeMillis()
       val v = siradaki(context, simdi)
-      val g = RemoteViews(context.packageName, R.layout.vakit_widget)
+      for (id in ids) manager.updateAppWidget(id, gorunum(context, v, simdi, kare(manager.getAppWidgetOptions(id))))
+      if (v != null) alarmKur(context, v.getLong("an") + 300)
+    }
 
+    /** Görünen karenin kenarı (dp): dar hücrede hücreye sığar, geniş hücrede ikon boyunu aşmaz */
+    private fun kare(o: Bundle): Float {
+      val en = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+      val boy = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+      if (en <= 0 || boy <= 0) return 60f
+      return minOf(en, boy).coerceIn(48, 64).toFloat()
+    }
+
+    private fun gorunum(context: Context, v: JSONObject?, simdi: Long, kenar: Float): RemoteViews {
+      val g = RemoteViews(context.packageName, R.layout.vakit_widget)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        g.setViewLayoutWidth(android.R.id.background, kenar, TypedValue.COMPLEX_UNIT_DIP)
+        g.setViewLayoutHeight(android.R.id.background, kenar, TypedValue.COMPLEX_UNIT_DIP)
+      }
       context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-        g.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 1, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        g.setOnClickPendingIntent(R.id.hucre, PendingIntent.getActivity(context, 1, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
       }
 
       if (v == null) {
@@ -91,16 +111,16 @@ class VakitWidget : AppWidgetProvider() {
         })
         g.setViewVisibility(R.id.sayac, View.VISIBLE)
         g.setViewVisibility(R.id.saat, View.VISIBLE)
-        g.setTextViewText(R.id.baslik, context.getString(R.string.vakit_widget_vaktine, v.getString("ad")))
+        g.setTextViewText(R.id.baslik, v.getString("ad"))
         g.setTextViewText(R.id.saat, v.getString("saat"))
         g.setChronometerCountDown(R.id.sayac, true)
         g.setChronometer(R.id.sayac, SystemClock.elapsedRealtime() + (an - simdi), null, true)
         g.setTextColor(R.id.baslik, soluk)
         g.setTextColor(R.id.sayac, yazi)
         g.setTextColor(R.id.saat, soluk)
-        alarmKur(context, an + 300)
+        g.setContentDescription(R.id.baslik, context.getString(R.string.vakit_widget_okunan, v.getString("ad"), v.getString("saat")))
       }
-      manager.updateAppWidget(ids, g)
+      return g
     }
 
     private fun alarmKur(context: Context, an: Long) {

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <dimen name="vakit_widget_kose">24dp</dimen>
+  <dimen name="vakit_widget_kare">60dp</dimen>
+  <dimen name="vakit_widget_kose">16dp</dimen>
   <string name="vakit_widget_ad">Sonraki vakit</string>
   <string name="vakit_widget_aciklama">Sonraki namaz vaktine kalan süre</string>
-  <string name="vakit_widget_vaktine">%1$s vaktine</string>
-  <string name="vakit_widget_ornek">Akşam vaktine</string>
-  <string name="vakit_widget_ac">Vakitler için uygulamayı aç</string>
+  <string name="vakit_widget_ornek">Akşam</string>
+  <string name="vakit_widget_ac">Açmak için dokun</string>
+  <string name="vakit_widget_okunan">%1$s vakti %2$s</string>
 </resources>

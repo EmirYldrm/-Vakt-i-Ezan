@@ -54,6 +54,10 @@ export type CanliDegerler = {
   kandil: SharedValue<number>;
   /** Ön bitkilerin yükselmesi: yazılar varken alçak, manzara modunda tam boy */
   onBoy: SharedValue<number>;
+  /** Hava: kapalılık, yağmur, kar, sis */
+  hava: SharedValue<[number, number, number, number]>;
+  /** Fırtına ve bulut miktarı */
+  havaEk: SharedValue<[number, number]>;
 };
 
 type Props = {
@@ -64,12 +68,14 @@ type Props = {
   kuslar: boolean;
   /** Kelebekler ve taç yapraklar */
   ucusan: boolean;
+  /** Yağış varken kuşlar, kelebekler ve yapraklar saklanır */
+  yagisli: boolean;
   canli: CanliDegerler;
   /** Yayın en üst noktası: başlık kartının hemen altındaki boşluk */
   tepeY: number;
 };
 
-export const Sahne = React.memo(function Sahne({ durum, hareket, ruzgar, bulut, kuslar, ucusan, canli, tepeY }: Props) {
+export const Sahne = React.memo(function Sahne({ durum, hareket, ruzgar, bulut, kuslar, ucusan, yagisli, canli, tepeY }: Props) {
   const { width: g, height: y } = useWindowDimensions();
   const doku: Record<Doku, SkImage | null> = {
     sabah: useImage(require('../../assets/sahne/sabah.webp')),
@@ -82,6 +88,7 @@ export const Sahne = React.memo(function Sahne({ durum, hareket, ruzgar, bulut, 
   const yakin = useImage(require('../../assets/sahne/bulut_yakin.png'));
   const uzak = useImage(require('../../assets/sahne/bulut_uzak.png'));
 
+  const ortu = useImage(require('../../assets/sahne/ortu.png'));
   const on = useImage(require('../../assets/sahne/on.webp'));
 
   const saat = useClock();
@@ -113,11 +120,12 @@ export const Sahne = React.memo(function Sahne({ durum, hareket, ruzgar, bulut, 
   }), [g, y, olcu, cami, durum, tepeY, ruzgar, bulut]);
   const uniforms = useDerivedValue(() => ({
     ...sabit, t: t.value, par: canli.par.value, ezan: canli.ezan.value, kandil: canli.kandil.value, onBoy: canli.onBoy.value,
+    hava: canli.hava.value, havaEk: canli.havaEk.value,
   }), [sabit, canli]);
 
   const A = doku[durum.dokuA];
   const B = doku[durum.dokuB];
-  const hazir = A && B && harita && yakin && uzak && on;
+  const hazir = A && B && harita && yakin && uzak && on && ortu;
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: onlukHex(durum.orta) }]} pointerEvents="none">
@@ -132,10 +140,11 @@ export const Sahne = React.memo(function Sahne({ durum, hareket, ruzgar, bulut, 
                 <ImageShader key={i + 3} image={im} tx="repeat" ty="clamp" sampling={{ filter: 1, mipmap: 0 }} />
               ))}
               <ImageShader image={on} tx="clamp" ty="clamp" sampling={{ filter: 1, mipmap: 0 }} />
+              <ImageShader image={ortu} tx="clamp" ty="clamp" sampling={{ filter: 1, mipmap: 0 }} />
             </Shader>
           </Fill>
-          {kuslar && durum.gece < 0.9 && <Kuslar t={t} g={g} ufukY={olcu.ufukY} opaklik={(1 - durum.gece) * 0.62} />}
-          {ucusan && durum.gece < 0.6 && (
+          {kuslar && !yagisli && durum.gece < 0.9 && <Kuslar t={t} g={g} ufukY={olcu.ufukY} opaklik={(1 - durum.gece) * 0.62} />}
+          {ucusan && !yagisli && durum.gece < 0.6 && (
             <>
               <TacYapraklar t={t} g={g} y={y} par={canli.par} opaklik={(1 - durum.gece) * 0.72} />
               <Kelebekler t={t} g={g} y={y} par={canli.par} opaklik={1 - durum.gece / 0.6} />

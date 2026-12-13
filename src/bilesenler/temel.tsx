@@ -52,8 +52,8 @@ export function Secenekler<T extends string | number>({ liste, deger, sec }: { l
     <View style={[st.secenekler, { backgroundColor: t.ray }]}>
       {liste.map(({ d, ad }) => (
         <Pressable key={String(d)} onPress={() => sec(d)} accessibilityRole="button" accessibilityState={{ selected: d === deger }}
-          style={[st.secenek, d === deger && { backgroundColor: t.koyu ? 'rgba(190,212,255,0.26)' : 'rgba(255,255,255,0.86)' }]}>
-          <Yazi k={d === deger ? 'yari' : 'orta'} boy={13.5} renk={d === deger ? t.yazi : t.soluk} numberOfLines={1}>{ad}</Yazi>
+          style={[st.secenek, liste.length > 4 && { paddingHorizontal: 2 }, d === deger && { backgroundColor: t.koyu ? 'rgba(190,212,255,0.26)' : 'rgba(255,255,255,0.86)' }]}>
+          <Yazi k={d === deger ? 'yari' : 'orta'} boy={liste.length > 4 ? 12.5 : 13.5} renk={d === deger ? t.yazi : t.soluk} numberOfLines={1}>{ad}</Yazi>
         </Pressable>
       ))}
     </View>

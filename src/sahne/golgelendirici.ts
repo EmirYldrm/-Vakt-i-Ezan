@@ -11,6 +11,8 @@ uniform shader bulutYakin; // R: ışık alan yüz, G: yoğunluk
 uniform shader bulutUzak;
 uniform shader on;         // en öndeki çim ve çiçekler: üst yarı arka sıra, alt yarı ön sıra
 
+uniform shader ortu;       // R: karın tutunma payı, G: sis için yakınlık
+
 uniform float2 res;
 uniform float t;
 uniform float olcek;       // manzara dokusu → ekran
@@ -30,6 +32,8 @@ uniform float2 cami;       // şerefenin ekrandaki yeri
 uniform float onBoy;       // ön bitkilerin yükselme payı, 0..1
 uniform float3 onRenk;     // ön bitkilerin vakte göre rengi
 uniform float2 bulut;      // uzak ve yakın bulut katmanının görünürlüğü
+uniform float4 hava;       // kapalılık, yağmur, kar, sis (0..1)
+uniform float2 havaEk;     // fırtına, bulut miktarı
 uniform float3 ust; uniform float3 orta; uniform float3 alt; uniform float3 ufuk;
 uniform float3 bIsik; uniform float3 bGolge; uniform float3 gRenk;
 
@@ -60,7 +64,7 @@ float esinti(float2 w){
 // Ön bitkilerin bir sırası: kök sabit, tepe rüzgârla eğilir. Renk alfa ile çarpılmış döner
 half4 onSira(float2 p,float2 k,float sira){
   float olc=min(res.x*1.08/1600.0,0.5);
-  float2 o=float2((p.x-k.x-res.x*0.5)/olc+800.0,440.0-(res.y+4.0-p.y+k.y+(onBoy-1.0)*(245.0-50.0*sira)*olc)/olc);
+  float2 o=float2((p.x-k.x-res.x*0.5)/olc+800.0,440.0-(res.y+4.0-p.y+k.y+(onBoy*(1.0-0.45*hava.z)-1.0)*(245.0-50.0*sira)*olc)/olc);
   if(o.y<1.0) return half4(0.0);
   float yuk=clamp(1.0-o.y/440.0,0.0,1.0);
   float es=esinti(float2(o.x+sira*170.0,1500.0+sira*260.0));
@@ -85,8 +89,30 @@ float yildizlar(float2 p, float boy, float esik, float parlama){
   return (c*(0.35+0.65*hash(id+5.5))+kol)*nefes*parlama;
 }
 
+// Rüzgârla hafif yatık yağmur çizgileri. s: damla aralığı, hiz: düşüş hızı, yog: yoğunluk
+float damla(float2 p,float s,float hiz,float yog){
+  float2 u=float2((p.x+p.y*(0.10+0.07*ruzgar))/s,p.y/(s*7.0));
+  float kol=floor(u.x);
+  u.y-=t*hiz*(0.85+0.3*hash(float2(kol,s)))+hash(float2(kol,s+3.0))*9.0;
+  float2 id=float2(kol,floor(u.y)); float2 f=fract(u);
+  if(hash(id+s)>yog) return 0.0;
+  float d=(f.x-0.15-0.7*hash(id+7.0))*s;
+  return exp(-d*d*2.6)*smoothstep(0.12,0.52,f.y)*(1.0-smoothstep(0.52,0.58,f.y));
+}
+// Salınarak süzülen kar taneleri
+float tane(float2 p,float s,float hiz,float r,float yog){
+  float2 u=p/s; u.x+=t*hiz*0.22*ruzgar+sin(t*0.5+p.y*0.012+s)*0.22; u.y-=t*hiz;
+  float2 id=floor(u), f=fract(u);
+  if(hash(id+s)>yog) return 0.0;
+  float2 m=0.5+0.26*float2(sin(t*0.9+hash(id+1.0)*6.3),hash(id+4.0)*2.0-1.0);
+  float d=length(f-m)*s/r;
+  return exp(-d*d*1.3)*(0.6+0.4*hash(id+9.0));
+}
+
 half4 main(float2 p){
   float gen=res.x;
+  float kap=hava.x; float acik=1.0-kap;
+  float alc=alcak*(1.0-0.88*kap);        // bulut kapatınca ufuk kızıllığı söner
   float2 q0=(p-kaydir)/olcek;           // manzara dokusu koordinatı
   float2 kayma=par*gen*0.030;           // telefon eğilince en öndeki çayırın kayacağı yol
 
@@ -103,6 +129,7 @@ half4 main(float2 p){
   float yay=sin(t*1.75+faz)*0.62+sin(t*2.9+faz*1.7)*0.26;
   float titre=sin(t*4.6+gurultu(q*0.045)*9.0);
   float egil=(es*1.6-0.35)*(9.0+12.0*yakin)+yay*(5.0+8.0*yakin)*(0.55+es)+titre*1.6*(0.3+es);
+  float2 hv=ortu.eval(clamp(q,float2(1.0),float2(1528.0,1472.0))*0.5).rg;
   float2 sal=float2(egil,abs(egil)*0.16+titre*0.5*es)*h.r*ruzgar;
   float2 qs=clamp(q-sal,float2(1.0),float2(1528.5,1472.5));
   half4 mA=dokuA.eval(qs);
@@ -121,16 +148,30 @@ half4 main(float2 p){
 
     float2 dg=(pg-gunes)/gen;
     float rg=length(dg);
-    float gunVar=smoothstep(0.35,-0.05,(gunes.y-ufukY)/gen);   // ufkun altına indikçe söner
-    col+=gRenk*(exp(-rg*rg*9.0)*(0.06+0.20*alcak)+exp(-rg*6.0)*0.20)*gunVar*(1.0-col*0.55);
+    if(kap>0.01){                          // kapalı gök: renkler grileşir, üstünde ağır bulut kümeleri gezer
+      float l=dot(col,float3(0.30,0.55,0.15));
+      col=mix(col,mix(float3(l),col,0.22)*float3(0.94,0.98,1.05)*(0.90-0.14*hava.y),kap);
+      float2 bu=float2(p.x/gen*2.6+t*0.012,y*5.5)+float2(31.0,57.0);
+      float n=fbm(bu+float2(0.0,t*0.006))*0.65+fbm(bu*2.1+float2(t*0.010,9.0))*0.35;
+      float koy=smoothstep(0.22,0.70,n);
+      float3 acr=mix(bIsik,float3(dot(bIsik,float3(0.333))),0.75), kor=mix(bGolge,float3(dot(bGolge,float3(0.333))),0.70);
+      col=mix(col,mix(acr*0.96,kor*(0.94-0.16*hava.y),koy),kap*(0.72-0.25*y)*(1.0-0.25*gece));
+      // uzak şimşek: bulutun içinden yumuşak bir aydınlanma, göz yakmaz
+      float sk=floor(t/11.0), st=fract(t/11.0)*11.0;
+      float sim=havaEk.x*smoothstep(0.0,0.18,st)*exp(-st*2.6)*step(0.35,hash(float2(sk,8.0)));
+      float2 sy=float2((0.15+0.7*hash(float2(sk,3.0)))*gen,ufukY*0.55);
+      col+=float3(0.62,0.68,0.90)*sim*exp(-length(p-sy)/gen*2.4)*(0.35+0.4*n);
+    }
+    float gunVar=smoothstep(0.35,-0.05,(gunes.y-ufukY)/gen)*(1.0-0.96*kap);   // ufkun altına indikçe söner
+    col+=gRenk*(exp(-rg*rg*9.0)*(0.06+0.20*alc)+exp(-rg*6.0)*0.20)*gunVar*(1.0-col*0.55);
     // ufka yakınken ışık yatay yayılır
-    col=mix(col,ufuk*1.04+0.02,alcak*exp(-dg.x*dg.x*2.6-dg.y*dg.y*26.0)*0.55);
+    col=mix(col,ufuk*1.04+0.02,alc*exp(-dg.x*dg.x*2.6-dg.y*dg.y*26.0)*0.55);
 
     float2 da=(pg-ay)/gen;
     float ra=length(da);
-    float ayUst=smoothstep(0.04,-0.05,(ay.y-ufukY)/gen);
+    float ayUst=smoothstep(0.04,-0.05,(ay.y-ufukY)/gen)*(1.0-0.94*kap);
 
-    if(gece>0.01){
+    if(gece>0.01&&kap<0.98){
       float ufukSonum=smoothstep(1.0,0.55,y);
       float2 ps=pg+float2(t*0.10,0.0);   // gök kubbe belli belirsiz döner
       float yl=yildizlar(ps,17.0,0.80,0.55)+yildizlar(ps+53.0,31.0,0.72,0.9)+yildizlar(ps+211.0,74.0,0.70,1.0);
@@ -138,7 +179,7 @@ half4 main(float2 p){
       float b=(p.x*0.62+p.y*0.5)/gen-0.62;
       float smy=exp(-b*b*15.0)*smoothstep(0.22,0.85,fbm(p*0.011+3.0));
       float ayYakin=smoothstep(0.06,0.22,ra)*ayUst+(1.0-ayUst);
-      col+=(float3(0.86,0.92,1.0)*yl*ayYakin+float3(0.30,0.36,0.58)*smy*0.40)*gece*ufukSonum;
+      col+=(float3(0.86,0.92,1.0)*yl*ayYakin+float3(0.30,0.36,0.58)*smy*0.40)*gece*ufukSonum*acik*acik;
       // ara sıra kayan yıldız
       float ks=floor(t/19.0); float kt=fract(t/19.0)*19.0;
       if(kt<1.1){
@@ -147,7 +188,7 @@ half4 main(float2 p){
         float2 k=p-bas-yon*kt*gen*0.42;
         float boyu=dot(k,-yon); float en=length(k+yon*boyu);
         float iz=step(0.0,boyu)*exp(-boyu*0.045)*exp(-en*en*1.6);
-        col+=iz*gece*sin(min(kt/1.1,1.0)*3.1416)*0.9;
+        col+=iz*gece*acik*sin(min(kt/1.1,1.0)*3.1416)*0.9;
       }
     }
 
@@ -174,7 +215,7 @@ half4 main(float2 p){
     }
 
     // ---- güneş
-    float gR=0.062+0.012*alcak;
+    float gR=0.062+0.012*alc;
     float kursu=smoothstep(gR,gR*0.86,rg);
     col=mix(col,mix(gRenk,float3(1.0,0.995,0.94),0.55),kursu*gunVar);
     col+=gRenk*exp(-max(rg-gR,0.0)*24.0)*0.28*gunVar;
@@ -190,7 +231,7 @@ half4 main(float2 p){
       float2 c=bulutUzak.eval(uz).rg;
       float3 cr=mix(bGolge,bIsik,c.r); cr=mix(cr,ufuk,0.28);
       cr+=gRenk*isilti*0.22+float3(0.35,0.42,0.6)*ayIsilti*0.3;
-      col=mix(col,cr,c.g*(0.86-0.40*gece)*bulut.x);
+      col=mix(col,cr,c.g*(0.86-0.40*gece)*bulut.x*havaEk.y*(1.0-0.6*kap));
     }
     float2 yk=float2(pb.x/bk*1.28+t*3.0+300.0, (pb.y-ufukY*0.10)/(ufukY*0.80)*640.0);
     float oran=(640.0/(ufukY*0.80))/(1.28/bk);           // en-boy oranını koru
@@ -201,14 +242,14 @@ half4 main(float2 p){
       float3 cr=mix(bGolge,bIsik,c.r);
       float ince=c.g*(1.0-c.g)*4.0;
       cr+=gRenk*isilti*(0.20+0.5*ince)+float3(0.45,0.53,0.72)*ayIsilti*(0.25+0.6*ince);
-      col=mix(col,cr,c.g*(0.94-0.56*gece)*bulut.y*smoothstep(1.0,50.0,yk.y));   // şeridin üst kenarı belli olmasın
+      col=mix(col,cr,c.g*(0.94-0.56*gece)*bulut.y*havaEk.y*(1.0-0.72*kap)*smoothstep(1.0,50.0,yk.y));   // şeridin üst kenarı belli olmasın
     }
 
     // ---- alçak güneşte ışık huzmeleri
-    if(alcak>0.02){
+    if(alc>0.02){
       float2 yon=dg/max(rg,0.001);      // açı yerine yön: atan'ın ±180° kırılması gökte çizgi bırakıyordu
       float hz=gurultu(yon*7.0+float2(t*0.035,20.0))*gurultu(yon*17.0+float2(40.0,60.0-t*0.05));
-      col+=gRenk*hz*alcak*0.30*exp(-rg*2.3)*smoothstep(0.05,0.2,rg)*gunVar;
+      col+=gRenk*hz*alc*0.30*exp(-rg*2.3)*smoothstep(0.05,0.2,rg)*gunVar;
     }
   }
 
@@ -218,19 +259,29 @@ half4 main(float2 p){
     float gunduz=1.0-gece;
     // çayırda süzülen bulut gölgeleri
     float gl=gurultu(float2(q.x*0.0021+t*0.018,q.y*0.0048+t*0.004));
-    m*=1.0-0.20*smoothstep(0.5,0.78,gl)*gunduz*smoothstep(200.0,420.0,q.y);
+    m*=1.0-0.20*smoothstep(0.5,0.78,gl)*gunduz*acik*smoothstep(200.0,420.0,q.y);
     // eğilen çimen ışığı biraz daha fazla yansıtır
     float cim=smoothstep(560.0,760.0,q.y)*(1.0-h.r*0.4);
     m*=1.0+0.15*(es-0.4)*cim*ruzgar*(0.35+0.65*gunduz);
+    if(kap>0.01){                          // kapalı havada ışık yumuşar, renkler dinlenir
+      float l=dot(m,float3(0.30,0.55,0.15));
+      m=mix(m,mix(float3(l),m,0.62)*float3(0.90,0.94,0.99)*(0.92-0.10*hava.y),kap);
+    }
+    if(hava.z>0.01){                       // kar örtüsü: düz yerlerde dolgun, duvar ve gövdelerde ince
+      float l=dot(m,float3(0.30,0.55,0.15));
+      float ort=smoothstep(0.10,0.72,hv.r*(0.86+0.28*gurultu(q*0.03)));
+      float3 kr=mix(mix(float3(0.93,0.95,1.0),ufuk,0.16+0.22*alc),float3(0.30,0.38,0.58),gece*0.82)*(0.72+0.45*min(l*(1.0+1.2*gece),0.75));
+      m=mix(m,kr,smoothstep(0.0,0.6,hava.z)*ort*0.86);
+    }
     // güneşe ve aya dönük taraf
     float gx=abs(p.x-gunes.x)/gen;
-    m+=gRenk*alcak*0.16*exp(-gx*2.2)*(1.0-yakin*0.75);
+    m+=gRenk*alc*0.16*exp(-gx*2.2)*(1.0-yakin*0.75);
     float axx=abs(p.x-ay.x)/gen;
     m+=float3(0.10,0.14,0.22)*gece*0.35*exp(-axx*2.0)*smoothstep(0.04,-0.1,(ay.y-ufukY)/gen);
     // vadide asılı ince pus
     float ps=gurultu(float2(q.x*0.004-t*0.02,q.y*0.016))*0.6+gurultu(float2(q.x*0.009+t*0.015,q.y*0.03))*0.4;
     float vadi=exp(-pow((q.y-330.0)/105.0,2.0));
-    m=mix(m,mix(ufuk,alt,0.4),vadi*smoothstep(0.34,0.85,ps)*(0.10+0.24*alcak+0.10*gece));
+    m=mix(m,mix(ufuk,alt,0.4),vadi*smoothstep(0.34,0.85,ps)*(0.10+0.24*alc+0.10*gece));
     // pencere ve kandil ışığı
     float alev=0.90+0.10*sin(t*2.1+floor(q.x*0.03)*1.7)*sin(t*1.3+floor(q.y*0.05));
     m+=float3(1.0,0.66,0.26)*h.g*max(gece,kandil*0.75)*0.55*alev;
@@ -240,9 +291,19 @@ half4 main(float2 p){
       float yk=dm.y/170.0;
       float ek=dm.x-dm.y*0.20-(gurultu(float2(dm.y*0.022-t*0.35,5.0))-0.5)*44.0*yk;
       float dn=exp(-pow(ek/(3.0+17.0*yk),2.0))*(1.0-yk)*smoothstep(0.0,0.06,yk)*(0.5+0.7*gurultu(float2(dm.x*0.05,dm.y*0.04-t*0.8)));
-      m=mix(m,mix(ufuk,float3(0.93),0.5*gunduz),dn*(0.30+0.30*alcak)*(1.0-0.45*gece));
+      m=mix(m,mix(ufuk,float3(0.93),0.5*gunduz),dn*(0.30+0.30*alc)*(1.0-0.45*gece));
     }
     col=mix(col,m,man.a);
+  }
+
+  // ---- sis ve yağış pusu: uzaklaştıkça yoğunlaşır, vadide ağır ağır kayar
+  float pus=max(hava.w,0.22*hava.z);
+  if(pus>0.01){
+    float uzk=man.a>0.5 ? 1.0-smoothstep(0.05,0.95,hv.g) : smoothstep(0.25,1.0,p.y/ufukY);
+    float dal=gurultu(float2(p.x/gen*3.0-t*0.03,p.y/gen*7.0))*0.6+gurultu(float2(p.x/gen*7.0+t*0.02,p.y/gen*15.0))*0.4;
+    float l=dot(ufuk,float3(0.333));
+    float3 sr=mix(mix(ufuk,float3(l),0.6),float3(0.88,0.90,0.93),0.35*(1.0-gece))*(1.0-0.35*gece);
+    col=mix(col,sr,clamp(pus*(0.12+0.95*uzk)*(0.72+0.5*dal),0.0,0.90));
   }
 
   // ---- ezan vakti: şerefede sırayla yanan kandiller ve camiden yayılan ışık halesi
@@ -272,14 +333,16 @@ half4 main(float2 p){
     for(int i=0;i<2;i++){
       float fi=float(i);
       half4 b=onSira(p,kayma*(1.25+0.6*fi),fi);
-      float3 r=b.rgb*onRenk*(1.0+0.16*(es-0.4)*ruzgar);
-      r+=gRenk*alcak*0.10*b.a*exp(-abs(p.x-gunes.x)/gen*2.2);
+      float3 r=b.rgb*onRenk*(1.0+0.16*(es-0.4)*ruzgar)*(1.0-0.18*kap);
+      r=mix(r,float3(dot(r,float3(0.333)))*0.9+float3(0.50,0.53,0.58)*b.a*(1.0-0.75*gece),0.80*smoothstep(0.0,0.6,hava.z));
+      r+=gRenk*alc*0.10*b.a*exp(-abs(p.x-gunes.x)/gen*2.2);
       col=col*(1.0-b.a)+r;
     }
   }
 
   // ---- havada uçuşanlar: gündüz polen, gece ateş böcekleri
-  if(p.y>ufukY*0.98){
+  float yagis=max(hava.y,hava.z);
+  if(p.y>ufukY*0.98&&yagis<0.5){
     float bc=gen/5.2; float2 g=p/bc; float2 id=floor(g);
     for(int i=0;i<2;i++){
       float fi=float(i); float2 c=id+fi*19.0; float hh=hash(c+2.0);
@@ -289,9 +352,29 @@ half4 main(float2 p){
         float yan=pow(0.5+0.5*sin(t*(0.9+hh)+hh*90.0),3.0);
         float bocek=(exp(-d*d*0.55)+exp(-d*0.42)*0.34)*yan*gece;
         float polen=exp(-d*d*1.1)*0.42*(1.0-gece);
-        col+=float3(1.0,0.90,0.42)*bocek+float3(1.0,0.97,0.84)*polen;
+        col+=(float3(1.0,0.90,0.42)*bocek+float3(1.0,0.97,0.84)*polen)*(1.0-2.0*yagis);
       }
     }
+  }
+
+  // ---- yağmur: uzakta ince ve sık, yakında seyrek; toprağa değen damlalar küçük halkalar bırakır
+  if(hava.y>0.01){
+    float yo=0.25+0.60*hava.y;
+    float d=damla(p,11.0,5.2,yo)*0.42+damla(p+31.0,19.0,4.2,yo*0.85)*0.62+damla(p+77.0,37.0,3.1,yo*0.55)*0.80;
+    col=mix(col,mix(float3(0.86,0.91,0.97),float3(0.46,0.56,0.74),gece),clamp(d*0.46,0.0,0.6)*smoothstep(0.0,0.25,hava.y));
+    if(q.y>640.0){
+      float2 c=p/float2(27.0,17.0); float2 id=floor(c); float hz=t*1.5+hash(id)*7.0; float2 k=id+floor(hz)*3.1;
+      if(hash(k)<0.30+0.55*hava.y){
+        float a=fract(hz); float r=length((fract(c)-0.3-0.4*float2(hash(k+2.0),hash(k+5.0)))*float2(27.0,30.0));
+        col+=float3(0.75,0.83,0.92)*exp(-pow((r-a*6.0)*1.5,2.0))*(1.0-a)*(1.0-a)*0.26*(1.0-0.5*gece);
+      }
+    }
+  }
+  // ---- kar: dört uzaklık
+  if(hava.z>0.01){
+    float yo=0.25+0.60*hava.z;
+    float d=tane(p,17.0,1.5,0.9,yo)*0.45+tane(p+13.0,29.0,1.15,1.4,yo)*0.65+tane(p+41.0,47.0,0.95,2.1,yo)*0.85+tane(p+97.0,83.0,0.75,3.3,yo*0.7)*0.80;
+    col=mix(col,mix(float3(1.0),float3(0.74,0.81,0.95),gece),clamp(d,0.0,0.92)*smoothstep(0.0,0.2,hava.z));
   }
 
   col+=(hash(p+fract(t))-0.5)/255.0;   // geçişlerde bantlaşmayı önler

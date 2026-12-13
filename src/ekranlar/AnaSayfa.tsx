@@ -3,9 +3,11 @@ import React, { useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { OkIkon, PinIkon } from '../bilesenler/ikonlar';
 import { TakvimPaneli } from '../bilesenler/TakvimPaneli';
+import { HavaIkon } from '../bilesenler/HavaIkon';
 import { GOLGE, Yazi } from '../bilesenler/temel';
 import { useAyarlar } from '../hizmet/ayarlar';
 import { VURGULAR, YAZI_KATSAYI, type Zemin } from '../hizmet/gorunum';
+import type { Hava } from '../hizmet/havaCevir';
 import { USTYAZI } from '../tema';
 import { saatYaz, sureKisa, sureYaz, tarihYaz, VAKIT_ADI, type VakitDurumu } from '../vakit/durum';
 import { VAKITLER } from '../vakit/hesap';
@@ -17,7 +19,7 @@ export const BASLIK_YUKSEKLIGI = 46;
 export const GOK_BOSLUGU = 76;
 
 /** Ana ekranın bütün ölçü ve biçimi kullanıcının görünüm ayarlarından gelir (hizmet/gorunum.ts) */
-export function AnaSayfa({ an, d, konumAc }: { an: Date; d: VakitDurumu; konumAc: () => void }) {
+export function AnaSayfa({ an, d, hava, gece, konumAc }: { an: Date; d: VakitDurumu; hava: Hava | null; gece: boolean; konumAc: () => void }) {
   const { konum, gorunum: g } = useAyarlar();
   const { height, width } = useWindowDimensions();
   const [takvim, setTakvim] = useState(false);
@@ -30,7 +32,10 @@ export function AnaSayfa({ an, d, konumAc }: { an: Date; d: VakitDurumu; konumAc
   const kalan = (g.saniye ? sureYaz : sureKisa)(d.siradakiAn.getTime() - an.getTime());
   const etiket = `${VAKIT_ADI[d.siradaki]} vaktine`;
   const gokte = g.duzen === 'gokte';
-  const tarih = [tarihYaz(d.gun), g.hicriTarih && hicriYaz(hicri(d.gun)), diniGun(d.gun)].filter(Boolean).join(' • ');
+  const ozelGun = diniGun(d.gun);
+  // Dinî günün adı satıra sığsın diye o gün havanın açıklaması yazılmaz, sıcaklık kalır
+  const havaAdi = !gokte && !ozelGun;
+  const tarih = [tarihYaz(d.gun), g.hicriTarih && hicriYaz(hicri(d.gun)), ozelGun].filter(Boolean).join(' • ');
   const ayet = AYETLER[Math.floor(Date.UTC(d.gun.yil, d.gun.ay - 1, d.gun.gun) / 86_400_000) % AYETLER.length];
 
   const ilerleme = (
@@ -62,7 +67,8 @@ export function AnaSayfa({ an, d, konumAc }: { an: Date; d: VakitDurumu; konumAc
 
   return (
     <View style={{ flex: 1 }}>
-      <Pressable onPress={konumAc} accessibilityRole="button" accessibilityLabel={`Konum: ${konum.ad}. Değiştir`} style={[st.baslik, gokte && { alignItems: 'center' }]}>
+      <View>
+      <Pressable onPress={konumAc} accessibilityRole="button" accessibilityLabel={`Konum: ${konum.ad}. Değiştir`} style={[st.baslik, gokte ? { alignItems: 'center' } : hava && { paddingRight: havaAdi ? b(128) : b(58) }]}>
         <View style={st.yan}>
           <PinIkon renk={USTYAZI} />
           <Yazi k="yari" boy={b(16)} renk={USTYAZI} numberOfLines={1} style={[{ flexShrink: 1 }, GOLGE]}>{konum.ad}</Yazi>
@@ -70,6 +76,16 @@ export function AnaSayfa({ an, d, konumAc }: { an: Date; d: VakitDurumu; konumAc
         </View>
         <Yazi k="orta" boy={b(12.5)} renk={USTYAZI} numberOfLines={1} style={GOLGE}>{tarih}</Yazi>
       </Pressable>
+      {hava && (
+        <View pointerEvents="none" accessible accessibilityLabel={`Hava ${hava.sicaklik} derece, ${hava.ad}`} style={[st.hava, { width: b(126) }]}>
+          <View style={[st.yan, { maxWidth: '100%' }]}>
+            <HavaIkon tur={hava.tur} gece={gece} renk={USTYAZI} boy={b(20)} />
+            <Yazi k="yari" boy={b(16)} renk={USTYAZI} style={[st.rakam, GOLGE]}>{String(hava.sicaklik).replace('-', '−')}°</Yazi>
+          </View>
+          {havaAdi && <Yazi k="orta" boy={b(12.5)} renk={USTYAZI} numberOfLines={1} style={GOLGE}>{hava.ad}</Yazi>}
+        </View>
+      )}
+      </View>
 
       {gokte && (
         <View style={{ alignItems: 'center', marginTop: GOK_BOSLUGU }}>
@@ -112,6 +128,7 @@ function Arka({ tur, style, children }: { tur: Zemin; style?: StyleProp<ViewStyl
 }
 const st = StyleSheet.create({
   baslik: { height: BASLIK_YUKSEKLIGI, justifyContent: 'center', gap: 2 },
+  hava: { position: 'absolute', right: 0, top: 0, height: BASLIK_YUKSEKLIGI, alignItems: 'flex-end', justifyContent: 'center', gap: 2 },
   yan: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '90%' },
   rakam: { fontVariant: ['tabular-nums'] },
   sayacSatiri: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },

@@ -27,6 +27,8 @@ import { Manzara } from './ekranlar/Manzara';
 import { ayarla, ayarlariOku, ayarlariYukle, useAyarlar } from './hizmet/ayarlar';
 import { bildirimleriKur } from './hizmet/bildirim';
 import { DogaSesi } from './hizmet/DogaSesi';
+import { useHava } from './hizmet/hava';
+import { havaRuzgari, SAKIN, SECILEN } from './hizmet/havaCevir';
 import { DERINLIK_KATSAYI, RUZGAR_KATSAYI, SES_KATSAYI, VURGULAR } from './hizmet/gorunum';
 import { hesapAyari } from './hizmet/hesapAyari';
 import { konumuBul } from './hizmet/konum';
@@ -146,6 +148,19 @@ function Icerik() {
     return [Math.max(-1.15, Math.min(1.15, x)), Math.max(-1, Math.min(1, y)) * 0.55];
   }, [egimAcik, derinlik]);
 
+  // Hava: gerçek ölçüm ya da elle seçilen; sahne yeni havaya birkaç saniyede yumuşakça geçer
+  const hava = useHava(a.hava && a.kurulum, aktif, a.konum);
+  const gercekHava = a.havaSahne === 'gercek' && !izle ? hava : null;
+  const hs = izle || a.havaSahne === 'yok' ? SAKIN : a.havaSahne === 'gercek' ? (hava?.sahne ?? SAKIN) : SECILEN[a.havaSahne];
+  const havaDeger = useSharedValue<[number, number, number, number]>([0, 0, 0, 0]);
+  const havaEk = useSharedValue<[number, number]>([0, 1]);
+  useEffect(() => {
+    const gecis = { duration: 2500, easing: Easing.inOut(Easing.quad) };
+    havaDeger.value = withTiming([hs.kapali, hs.yagmur, hs.kar, hs.sis], gecis);
+    havaEk.value = withTiming([hs.firtina, hs.bulut], gecis);
+  }, [hs.kapali, hs.yagmur, hs.kar, hs.sis, hs.firtina, hs.bulut, havaDeger, havaEk]);
+  const ruzgar = RUZGAR_KATSAYI[a.gorunum.ruzgar] * havaRuzgari(gercekHava);
+
   // Ezan vakti: vakit tam girdiğinde sahne canlanır; birkaç dakika geçtiyse yalnızca kandiller yanık bulunur
   const [kutlama, setKutlama] = useState<VakitAdi | null>(null);
   const ezan = useSharedValue(99);
@@ -198,7 +213,7 @@ function Icerik() {
   useEffect(() => { yaziGor.value = withTiming(manzara ? 0 : 1, { duration: manzara ? 1300 : 500, easing: Easing.inOut(Easing.quad) }); }, [manzara, yaziGor]);
   const onBoy = useSharedValue(0);
   useEffect(() => { onBoy.value = withTiming(manzara || izle ? 1 : 0, { duration: manzara ? 2600 : 700, easing: Easing.inOut(Easing.cubic) }); }, [manzara, izle, onBoy]);
-  const canli = useMemo(() => ({ par, ezan, kandil, onBoy }), [par, ezan, kandil, onBoy]);
+  const canli = useMemo(() => ({ par, ezan, kandil, onBoy, hava: havaDeger, havaEk }), [par, ezan, kandil, onBoy, havaDeger, havaEk]);
   const yaziStil = useAnimatedStyle(() => ({ opacity: yaziGor.value }));
 
   // Görünüm düzenlenirken ekranın tamamı küçülür, seçenekler altında açılır; değişiklik canlı görülür
@@ -218,7 +233,7 @@ function Icerik() {
         <StatusBar style="light" hidden={manzara} animated />
         <GestureDetector gesture={hareketler}>
           <Animated.View collapsable={false} style={[st.ekran, ekranStil]} pointerEvents={duzenle ? 'none' : 'auto'}>
-            <Sahne durum={gok} hareket={a.hareket && !azHareket} ruzgar={RUZGAR_KATSAYI[a.gorunum.ruzgar]} bulut={a.gorunum.bulut} kuslar={a.gorunum.kuslar} ucusan={a.gorunum.ucusan} canli={canli}
+            <Sahne durum={gok} hareket={a.hareket && !azHareket} ruzgar={ruzgar} bulut={a.gorunum.bulut} kuslar={a.gorunum.kuslar} ucusan={a.gorunum.ucusan} yagisli={hs.yagmur > 0.1 || hs.kar > 0.1} canli={canli}
               tepeY={ustBosluk + BASLIK_YUKSEKLIGI + GOK_BOSLUGU / 2} />
             <Animated.View style={[{ flex: 1 }, yaziStil]} pointerEvents={manzara ? 'none' : 'auto'}
               accessibilityElementsHidden={manzara} importantForAccessibility={manzara ? 'no-hide-descendants' : 'auto'}>
@@ -230,13 +245,13 @@ function Icerik() {
                 ) : (
                   <>
                     <View style={{ flex: 1 }}>
-                      {sekme === 'ana' && <AnaSayfa an={an} d={d} konumAc={() => setSehir(true)} />}
+                      {sekme === 'ana' && <AnaSayfa an={an} d={d} hava={hava} gece={gok.gece > 0.5} konumAc={() => setSehir(true)} />}
                       {sekme === 'kible' && <Kible />}
                       {sekme === 'dualar' && <Dualar />}
                       {sekme === 'ayarlar' && (
                         <AyarlarEkrani konumAc={() => setSehir(true)} onizle={() => setIzle(new Date())} manzaraAc={manzarayaGec}
                           duzenle={() => { setSekme('ana'); setDuzenle(true); }}
-                          ezanIzle={() => { setSekme('ana'); ezanOynat(d.simdiki === 'gunes' ? 'ogle' : d.simdiki); }} />
+                          hava={hava} ezanIzle={() => { setSekme('ana'); ezanOynat(d.simdiki === 'gunes' ? 'ogle' : d.simdiki); }} />
                       )}
                     </View>
                     <AltMenu sekme={sekme} sec={setSekme} />
@@ -244,7 +259,7 @@ function Icerik() {
                 )}
               </View>
             </Animated.View>
-            {kutlama && !duzenle && (
+            {kutlama && !duzenle && !izle && sekme === 'ana' && (
               <Animated.View entering={FadeIn.delay(1500).duration(1200)} exiting={FadeOut.duration(1200)} pointerEvents="none" style={[st.ezanYazi, { top: ustBosluk + BASLIK_YUKSEKLIGI + (a.gorunum.duzen === 'gokte' && !manzara ? 190 : 84) }]}>
                 <Yazi k="yari" boy={21} renk={USTYAZI} style={GOLGE}>{VAKIT_ADI[kutlama]} vakti girdi</Yazi>
               </Animated.View>
@@ -254,7 +269,7 @@ function Icerik() {
         </GestureDetector>
         {aktif && egimAcik && <Egim hedef={egim} />}
         {aktif && a.dogaSesi !== 'kapali' && (
-          <DogaSesi duzey={a.dogaSesi === 'acik' || manzara ? SES_KATSAYI[a.sesDuzeyi] * (kandilYansin ? 0.3 : 1) : 0} gece={gok.gece} ruzgar={RUZGAR_KATSAYI[a.gorunum.ruzgar]} />
+          <DogaSesi duzey={a.dogaSesi === 'acik' || manzara ? SES_KATSAYI[a.sesDuzeyi] * (kandilYansin ? 0.3 : 1) : 0} gece={gok.gece} ruzgar={ruzgar} />
         )}
         {duzenle && (
           <Animated.View entering={SlideInDown.duration(380)} exiting={SlideOutDown.duration(300)} style={st.duzenle}>
@@ -312,7 +327,7 @@ function Karsilama({ sehirSec }: { sehirSec: () => void }) {
     <View style={[StyleSheet.absoluteFill, st.karsilama, { paddingBottom: ic.bottom + 24 }]}>
       <Cam opak yaricap={28} style={{ padding: 24, gap: 12, width: '100%', maxWidth: EN_GENIS - 40 }}>
         <Yazi k="yari" boy={22}>Neredesin?</Yazi>
-        <Yazi boy={15.5} renk={t.soluk} style={{ lineHeight: 23 }}>Vakitler ve gökyüzü bulunduğun yere göre telefonunda hesaplanır.</Yazi>
+        <Yazi boy={15.5} renk={t.soluk} style={{ lineHeight: 23 }}>Vakitler ve gökyüzü bulunduğun yere göre telefonunda hesaplanır. Yalnızca hava durumu için yaklaşık konumun internete gönderilir; Ayarlar’dan kapatabilirsin.</Yazi>
         {uyari ? <Yazi boy={14} renk={t.vurgu} style={{ lineHeight: 20 }}>{uyari}</Yazi> : null}
         <Dugme ad="Konumumu kullan" style={{ marginTop: 6 }} onPress={async () => { if ((await konumuBul(true)) !== 'tamam') setUyari('Konum alınamadı. Şehrini listeden seçebilirsin.'); }} />
         <Dugme ad="Şehrimi kendim seçeyim" ikincil onPress={() => { ayarla({ kurulum: true }); sehirSec(); }} />

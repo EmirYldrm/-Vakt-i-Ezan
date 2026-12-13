@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { AyModu } from '../sahne/gokyuzu';
 import type { VakitAdi, YontemAdi } from '../vakit/hesap';
 import { ISTANBUL, type Sehir } from '../veri/sehirler';
-import { VARSAYILAN_GORUNUM, type DogaSesiAyari, type Gorunum, type SesDuzeyi } from './gorunum';
+import { VARSAYILAN_GORUNUM, type DogaSesiAyari, type Gorunum, type SahneHavasi, type SesDuzeyi } from './gorunum';
 
 export type Ayarlar = {
   kurulum: boolean;
@@ -27,6 +27,9 @@ export type Ayarlar = {
   sesDuzeyi: SesDuzeyi;
   /** Vakit girince kandiller, kuşlar ve ışık halesi */
   ezanAni: boolean;
+  /** Ana ekranda sıcaklık; yaklaşık konumu Open-Meteo'ya gönderir */
+  hava: boolean;
+  havaSahne: SahneHavasi;
 };
 
 const VARSAYILAN: Ayarlar = {
@@ -34,6 +37,7 @@ const VARSAYILAN: Ayarlar = {
   duzeltme: {}, bildirim: {}, bildirimOnce: 0, ayModu: 'herGece', hareket: true,
   gorunum: VARSAYILAN_GORUNUM, manzaraUyanik: false, manzaraSayisi: 0,
   dogaSesi: 'kapali', sesDuzeyi: 'orta', ezanAni: true,
+  hava: true, havaSahne: 'gercek',
 };
 const ANAHTAR = 'ayarlar.v1';
 
