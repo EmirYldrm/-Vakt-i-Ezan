@@ -25,7 +25,7 @@ uniform float ayEvre;
 uniform float gece;
 uniform float alcak;
 uniform float ruzgar;
-uniform float2 par;        // derinlik kayması, -1..1
+uniform float2 par;        // derinlik kayması, -1..1 çarpı eğim kademesi (en çok 4)
 uniform float ezan;        // vakit girdiğinden beri geçen saniye; kutlama yokken büyük bir sayı
 uniform float kandil;      // şerefe kandilleri: 0 sönük, 1 yanık
 uniform float2 cami;       // şerefenin ekrandaki yeri
@@ -72,7 +72,8 @@ half4 onSira(float2 p,float2 k,float sira){
   float eg=(es*1.6-0.35)*56.0+(sin(t*1.55+faz)*22.0+sin(t*2.7+faz*1.6)*8.0)*(0.6+es);
   o.x-=eg*pow(yuk,1.45)*ruzgar; o.y-=abs(eg)*yuk*yuk*0.20*ruzgar;
   if(o.y<1.0) return half4(0.0);
-  return on.eval(float2(clamp(o.x,1.0,1599.0),min(o.y,438.0)+sira*440.0));
+  float ox=clamp(1600.0-abs(mod(o.x,3200.0)-1600.0),1.0,1599.0);   // çok kayınca kenarda aynalanarak sürer
+  return on.eval(float2(ox,min(o.y,438.0)+sira*440.0));
 }
 
 float yildizlar(float2 p, float boy, float esik, float parlama){
@@ -117,25 +118,28 @@ half4 main(float2 p){
   float2 kayma=par*gen*0.030;           // telefon eğilince en öndeki çayırın kayacağı yol
 
   // ---- derinlik: yakın yerler çok, uzak tepeler az kayar. Yakınlık haritası birkaç adımda izlenir
-  float2 q=q0;
-  for(int i=0;i<3;i++) q=q0-kayma*harita.eval(clamp(q,float2(1.0),float2(1528.0,1472.0))*0.5).b/olcek;
+  // Manzaranın hiç uzanamayacağı gök pikselleri bu bölümün tamamını atlar
+  float2 q=q0; float3 h=float3(0.0); float yakin=0.0, es=0.0; float2 hv=float2(0.0); half4 man=half4(0.0);
   float2 pg=p+kayma*0.22;               // gök cisimleri hafifçe ters yönde kalır
+  if(p.y>kaydir.y-abs(kayma.y)-24.0*olcek){
+  for(int i=0;i<3;i++) q=q0-kayma*harita.eval(clamp(q,float2(1.0),float2(1528.0,1472.0))*0.5).b/olcek;
 
   // ---- rüzgâr: çayırda gezinen yumuşak esintiler, her bitki kendi ritminde yaylanır
-  float3 h=harita.eval(clamp(q,float2(1.0),float2(1528.0,1472.0))*0.5).rgb;
-  float yakin=h.b;
-  float es=esinti(q);
+  h=harita.eval(clamp(q,float2(1.0),float2(1528.0,1472.0))*0.5).rgb;
+  yakin=h.b;
+  es=esinti(q);
   float faz=gurultu(q*0.0055+4.0)*7.0;
   float yay=sin(t*1.75+faz)*0.62+sin(t*2.9+faz*1.7)*0.26;
   float titre=sin(t*4.6+gurultu(q*0.045)*9.0);
   float egil=(es*1.6-0.35)*(9.0+12.0*yakin)+yay*(5.0+8.0*yakin)*(0.55+es)+titre*1.6*(0.3+es);
-  float2 hv=ortu.eval(clamp(q,float2(1.0),float2(1528.0,1472.0))*0.5).rg;
+  if(hava.z+hava.w>0.01) hv=ortu.eval(clamp(q,float2(1.0),float2(1528.0,1472.0))*0.5).rg;
   float2 sal=float2(egil,abs(egil)*0.16+titre*0.5*es)*h.r*ruzgar;
   float2 qs=clamp(q-sal,float2(1.0),float2(1528.5,1472.5));
-  half4 mA=dokuA.eval(qs);
-  half4 mB=dokuB.eval(qs);
-  half4 man=mix(mA,mB,karisim);
-  if(q.y<1.0) man=half4(0.0);
+  if(q.y>=1.0){
+    if(karisim<0.995) man=dokuA.eval(qs);
+    if(karisim>0.005) man=mix(man,dokuB.eval(qs),karisim<0.995 ? karisim : 1.0);
+  }
+  }
 
   float3 col=float3(0.0);
   if(man.a<0.995){
@@ -332,7 +336,7 @@ half4 main(float2 p){
   if(p.y>res.y-min(res.x*1.08/1600.0,0.5)*470.0){
     for(int i=0;i<2;i++){
       float fi=float(i);
-      half4 b=onSira(p,kayma*(1.25+0.6*fi),fi);
+      half4 b=onSira(p,kayma*float2(1.0,0.5)*(1.25+0.6*fi),fi);
       float3 r=b.rgb*onRenk*(1.0+0.16*(es-0.4)*ruzgar)*(1.0-0.18*kap);
       r=mix(r,float3(dot(r,float3(0.333)))*0.9+float3(0.50,0.53,0.58)*b.a*(1.0-0.75*gece),0.80*smoothstep(0.0,0.6,hava.z));
       r+=gRenk*alc*0.10*b.a*exp(-abs(p.x-gunes.x)/gen*2.2);

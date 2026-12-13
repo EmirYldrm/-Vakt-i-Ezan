@@ -3,10 +3,9 @@ import { containerBackground, font, foregroundStyle, minimumScaleFactor, monospa
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 export type VakitWidgetProps = {
-  /** Sıradaki vaktin adı ve saati */
+  /** Sıradaki vakit, yönelme ekiyle: "Akşama" */
   ad: string;
-  saat: string;
-  /** Geri sayımın başı ve sonu (ms) */
+  /** İçinde bulunulan ve sıradaki vaktin anı (ms) */
   bas: number;
   son: number;
   /** Şu an içinde bulunulan vakit; zemin rengini belirler */
@@ -15,7 +14,10 @@ export type VakitWidgetProps = {
   bitti?: boolean;
 };
 
-/** iOS widget'ı. Geri sayımı sistem yürütür; uygulama arka planda çalışmaz. */
+/**
+ * iOS widget'ı. Kalan süreyi sistem yazar ("1 sa 13 dk"); uygulama arka planda çalışmaz.
+ * iOS saniyesiz bir geri sayım vermez: son bir saatte sistem dakikanın yanına saniyeyi de ekler.
+ */
 const VakitWidget = (p: VakitWidgetProps, ortam: WidgetEnvironment) => {
   'widget';
   // Bu gövde ayrı bir çalışma ortamında koşar; dışarıdaki sabitlere erişemez.
@@ -31,7 +33,7 @@ const VakitWidget = (p: VakitWidgetProps, ortam: WidgetEnvironment) => {
   const zemin = containerBackground({ type: 'linearGradient', colors: [ust, alt], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } }, 'widget');
   const aile = ortam.widgetFamily;
 
-  if (aile === 'accessoryInline') return <Text>{p.bitti ? 'Vakt-i Ezan' : `${p.ad} ${p.saat}`}</Text>;
+  if (aile === 'accessoryInline') return p.bitti ? <Text>Vakt-i Ezan</Text> : <Text><Text>{`${p.ad} `}</Text><Text date={new Date(p.son)} dateStyle="relative" /></Text>;
   // Kilit ekranındaki yuvarlak: bir uygulama ikonu boyunda
   if (aile === 'accessoryCircular')
     return p.bitti ? (
@@ -40,11 +42,10 @@ const VakitWidget = (p: VakitWidgetProps, ortam: WidgetEnvironment) => {
       <VStack spacing={0} modifiers={[zemin]}>
         <Text modifiers={[font({ size: 10, weight: 'medium' })]}>{p.ad}</Text>
         <Text
-          timerInterval={{ lower: new Date(p.bas), upper: new Date(p.son) }}
-          countsDown
-          modifiers={[font({ size: 14, weight: 'semibold' }), monospacedDigit(), multilineTextAlignment('center'), minimumScaleFactor(0.6)]}
+          date={new Date(p.son)}
+          dateStyle="relative"
+          modifiers={[font({ size: 13, weight: 'semibold' }), monospacedDigit(), multilineTextAlignment('center'), minimumScaleFactor(0.6)]}
         />
-        <Text modifiers={[font({ size: 10 })]}>{p.saat}</Text>
       </VStack>
     );
   const kilit = aile === 'accessoryRectangular';
@@ -57,18 +58,17 @@ const VakitWidget = (p: VakitWidgetProps, ortam: WidgetEnvironment) => {
     );
   return (
     <VStack spacing={kilit ? 1 : 5} modifiers={[zemin]}>
-      <Text modifiers={[font({ size: kilit ? 13 : 15, weight: 'medium' }), ...renk]}>{`${p.ad} vaktine`}</Text>
+      <Text modifiers={[font({ size: kilit ? 13 : 15, weight: 'medium' }), ...renk]}>{p.ad}</Text>
       <Text
-        timerInterval={{ lower: new Date(p.bas), upper: new Date(p.son) }}
-        countsDown
-        modifiers={[font({ size: kilit ? 24 : 31, weight: 'semibold' }), monospacedDigit(), multilineTextAlignment('center'), minimumScaleFactor(0.7), ...renk]}
+        date={new Date(p.son)}
+        dateStyle="relative"
+        modifiers={[font({ size: kilit ? 22 : 26, weight: 'semibold' }), monospacedDigit(), multilineTextAlignment('center'), minimumScaleFactor(0.7), ...renk]}
       />
-      <Text modifiers={[font({ size: kilit ? 12 : 15 }), ...renk]}>{p.saat}</Text>
     </VStack>
   );
 };
 
 const simdi = Date.now();
 export default createWidget<VakitWidgetProps>('VakitWidget', VakitWidget, {
-  ad: 'Akşam', saat: '17:43', bas: simdi, son: simdi + 5_055_000, tema: 'ikindi',
+  ad: 'Akşama', bas: simdi, son: simdi + 5_055_000, tema: 'ikindi',
 });

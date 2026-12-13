@@ -4,7 +4,7 @@ export type Zemin = 'yok' | 'hafif' | 'cam';
 export type YaziBoyu = 'kucuk' | 'normal' | 'buyuk';
 export type Ruzgar = 'hafif' | 'normal' | 'kuvvetli';
 /** Telefon eğilince katmanların kayma miktarı */
-export type Derinlik = 'yok' | 'hafif' | 'belirgin';
+export type Derinlik = 'yok' | 'hafif' | 'orta' | 'belirgin' | 'guclu';
 export type DogaSesiAyari = 'kapali' | 'manzara' | 'acik';
 export type SesDuzeyi = 'kisik' | 'orta' | 'yuksek';
 /** Sahnede yağış: bulunulan yerin gerçek havası ya da elle seçilen */
@@ -24,7 +24,7 @@ export type Vurgu = keyof typeof VURGULAR;
 export const YAZI_KATSAYI: Record<YaziBoyu, number> = { kucuk: 0.88, normal: 1, buyuk: 1.14 };
 export const RUZGAR_KATSAYI: Record<Ruzgar, number> = { hafif: 0.45, normal: 1, kuvvetli: 1.7 };
 
-export const DERINLIK_KATSAYI: Record<Derinlik, number> = { yok: 0, hafif: 0.55, belirgin: 1 };
+export const DERINLIK_KATSAYI: Record<Derinlik, number> = { yok: 0, hafif: 1, orta: 2, belirgin: 3, guclu: 4 };
 export const SES_KATSAYI: Record<SesDuzeyi, number> = { kisik: 0.3, orta: 0.6, yuksek: 1 };
 
 export type Gorunum = {

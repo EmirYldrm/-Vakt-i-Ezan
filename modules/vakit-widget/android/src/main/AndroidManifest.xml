@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
-    <receiver android:name=".VakitWidget" android:exported="true" android:label="@string/vakit_widget_ad">
+    <receiver android:name=".VakitWidget" android:exported="false" android:label="@string/vakit_widget_ad">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
         <action android:name="android.intent.action.TIME_SET" />

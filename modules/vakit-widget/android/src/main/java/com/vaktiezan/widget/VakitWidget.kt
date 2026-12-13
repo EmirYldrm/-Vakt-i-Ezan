@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -17,8 +16,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Sonraki vakte kalan süre, bir uygulama ikonu boyunda. Geri sayımı sistemin Chronometer'ı yürütür; uygulama çalışmaz, pil harcanmaz.
- * Vakit girince bir alarm widget'ı sıradaki vakte geçirir.
+ * Hangi vakte ne kadar kaldığı, bir uygulama ikonu boyunda: "Akşama 1:13".
+ * Her dakika başında bir alarm yazıyı yeniler. Alarm telefonu uyandırmaz: ekran kapalıyken bekler, açılınca hemen gelir.
  */
 class VakitWidget : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = ciz(context)
@@ -39,6 +38,7 @@ class VakitWidget : AppWidgetProvider() {
   companion object {
     private const val YENILE = "com.vaktiezan.widget.YENILE"
     private const val KAYIT = "vakit_widget"
+    private const val DAKIKA = 60_000L
 
     fun takvimiKaydet(context: Context, json: String) {
       context.getSharedPreferences(KAYIT, Context.MODE_PRIVATE).edit().putString("takvim", json).apply()
@@ -56,8 +56,8 @@ class VakitWidget : AppWidgetProvider() {
       val ham = context.getSharedPreferences(KAYIT, Context.MODE_PRIVATE).getString("takvim", null) ?: return null
       val liste = runCatching { JSONArray(ham) }.getOrNull() ?: return null
       for (i in 0 until liste.length()) {
-        val v = liste.getJSONObject(i)
-        if (v.getLong("an") > simdi) return v
+        val v = liste.optJSONObject(i) ?: continue
+        if (v.optLong("an") > simdi && v.has("ad")) return v
       }
       return null
     }
@@ -70,7 +70,7 @@ class VakitWidget : AppWidgetProvider() {
       val simdi = System.currentTimeMillis()
       val v = siradaki(context, simdi)
       for (id in ids) manager.updateAppWidget(id, gorunum(context, v, simdi, kare(manager.getAppWidgetOptions(id))))
-      if (v != null) alarmKur(context, v.getLong("an") + 300)
+      if (v != null) alarmKur(context, simdi + (v.getLong("an") - simdi - 1) % DAKIKA + 1 + 20)
     }
 
     /** Görünen karenin kenarı (dp): dar hücrede hücreye sığar, geniş hücrede ikon boyunu aşmaz */
@@ -93,10 +93,11 @@ class VakitWidget : AppWidgetProvider() {
 
       if (v == null) {
         g.setTextViewText(R.id.baslik, context.getString(R.string.vakit_widget_ac))
-        g.setViewVisibility(R.id.sayac, View.GONE)
-        g.setViewVisibility(R.id.saat, View.GONE)
+        g.setViewVisibility(R.id.kalan, View.GONE)
       } else {
-        val an = v.getLong("an")
+        val dakika = ((v.getLong("an") - simdi + DAKIKA - 1) / DAKIKA).toInt()
+        val sa = dakika / 60
+        val dk = dakika % 60
         val tema = v.optString("tema")
         val acikZemin = tema == "gunes" || tema == "ikindi"
         val yazi = if (acikZemin) 0xFF2B2118.toInt() else 0xFFFFF6E4.toInt()
@@ -109,16 +110,12 @@ class VakitWidget : AppWidgetProvider() {
           "aksam" -> R.drawable.zemin_aksam
           else -> R.drawable.zemin_yatsi
         })
-        g.setViewVisibility(R.id.sayac, View.VISIBLE)
-        g.setViewVisibility(R.id.saat, View.VISIBLE)
+        g.setViewVisibility(R.id.kalan, View.VISIBLE)
         g.setTextViewText(R.id.baslik, v.getString("ad"))
-        g.setTextViewText(R.id.saat, v.getString("saat"))
-        g.setChronometerCountDown(R.id.sayac, true)
-        g.setChronometer(R.id.sayac, SystemClock.elapsedRealtime() + (an - simdi), null, true)
+        g.setTextViewText(R.id.kalan, if (sa > 0) "$sa:${dk.toString().padStart(2, '0')}" else context.getString(R.string.vakit_widget_dakika, dk))
         g.setTextColor(R.id.baslik, soluk)
-        g.setTextColor(R.id.sayac, yazi)
-        g.setTextColor(R.id.saat, soluk)
-        g.setContentDescription(R.id.baslik, context.getString(R.string.vakit_widget_okunan, v.getString("ad"), v.getString("saat")))
+        g.setTextColor(R.id.kalan, yazi)
+        g.setContentDescription(R.id.kalan, if (sa > 0) context.getString(R.string.vakit_widget_okunan, sa, dk) else context.getString(R.string.vakit_widget_okunan_dk, dk))
       }
       return g
     }
@@ -127,9 +124,9 @@ class VakitWidget : AppWidgetProvider() {
       val am = alarmYoneticisi(context)
       val niyet = yenileNiyeti(context)
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
-        am.setExactAndAllowWhileIdle(AlarmManager.RTC, an, niyet)
+        am.setExact(AlarmManager.RTC, an, niyet)
       } else {
-        am.setAndAllowWhileIdle(AlarmManager.RTC, an, niyet)
+        am.set(AlarmManager.RTC, an, niyet)
       }
     }
   }

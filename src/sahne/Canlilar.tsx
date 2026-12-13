@@ -1,8 +1,9 @@
-import { Group, Path, usePathValue, type SkPathBuilder } from '@shopify/react-native-skia';
+import { Group, Path, type SkPathBuilder } from '@shopify/react-native-skia';
 import React from 'react';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
+import { useYol, type Kare } from './kare';
 
-type T = { t: SharedValue<number> };
+type T = { kare: SharedValue<Kare> };
 
 /** Vakit girince camiden göğe havalanan beyaz kuşlar. Uzaklaştıkça küçülür, yükseldikçe kaybolurlar. */
 const GUVERCIN = [
@@ -47,10 +48,10 @@ function ciz(p: SkPathBuilder, sn: number, cami: [number, number], g: number, ka
   }
 }
 
-export function Guvercinler({ ezan, cami, g, gece }: { ezan: SharedValue<number>; cami: [number, number]; g: number; gece: number }) {
+export function Guvercinler({ kare, cami, g, gece }: T & { cami: [number, number]; g: number; gece: number }) {
   // kanat ve gövde ayrı yollar: üst üste binince birbirini delmesin
-  const kanat = usePathValue((p) => { 'worklet'; ciz(p, ezan.value, cami, g, true); });
-  const govde = usePathValue((p) => { 'worklet'; ciz(p, ezan.value, cami, g, false); });
+  const kanat = useYol(kare, (p, d) => { 'worklet'; ciz(p, d.ezan, cami, g, true); });
+  const govde = useYol(kare, (p, d) => { 'worklet'; ciz(p, d.ezan, cami, g, false); });
   return (
     <Group>
       <Path path={kanat} color="#4a5672" opacity={0.16} transform={[{ translateY: 1.2 }]} />
@@ -64,14 +65,14 @@ const YAPRAK = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
   ofset: i * 4.7 + (i % 3) * 1.9, sure: 21 + (i * 7) % 11, y: 0.50 + ((i * 37) % 40) / 100, dus: 0.07 + (i % 4) * 0.03, boy: 2.1 + (i % 3) * 0.7, faz: i * 1.9,
 }));
 /** Esintiyle sürüklenen taç yapraklar */
-export function TacYapraklar({ t, g, y, par, opaklik }: T & { g: number; y: number; par: SharedValue<[number, number]>; opaklik: number }) {
-  const yol = usePathValue((p) => {
+export function TacYapraklar({ kare, g, y, opaklik }: T & { g: number; y: number; opaklik: number }) {
+  const yol = useYol(kare, (p, { t, par }) => {
     'worklet';
     const k = Math.min(1.7, g / 390);
     for (const b of YAPRAK) {
-      const u = ((t.value + b.ofset) % b.sure) / b.sure;
-      const a = t.value * 1.3 + b.faz;
-      const x = -20 + u * (g + 40) + Math.sin(a * 0.7) * 14 * k + par.value[0] * g * 0.04;
+      const u = ((t + b.ofset) % b.sure) / b.sure;
+      const a = t * 1.3 + b.faz;
+      const x = -20 + u * (g + 40) + Math.sin(a * 0.7) * 14 * k + par[0] * g * 0.04;
       const yy = y * (b.y + b.dus * u) + Math.sin(a) * 9 * k + Math.sin(a * 0.37) * 15 * k;
       const r = b.boy * k;
       const don = Math.cos(a * 1.4);                     // havada takla atarken incelir
@@ -93,22 +94,23 @@ const KELEBEK = [
   { x: 0.72, y: 0.73, hiz: 0.13, faz: 2.4, boy: 4.7, renk: '#f6efe6' },
 ];
 /** Çiçeklerin üstünde dolaşan iki kelebek */
-export function Kelebekler({ t, g, y, par, opaklik }: T & { g: number; y: number; par: SharedValue<[number, number]>; opaklik: number }) {
-  return <>{KELEBEK.map((b) => <Kelebek key={b.x} b={b} t={t} g={g} y={y} par={par} opaklik={opaklik} />)}</>;
+export function Kelebekler({ kare, g, y, opaklik }: T & { g: number; y: number; opaklik: number }) {
+  return <>{KELEBEK.map((b) => <Kelebek key={b.x} b={b} kare={kare} g={g} y={y} opaklik={opaklik} />)}</>;
 }
-function Kelebek({ b, t, g, y, par, opaklik }: T & { b: (typeof KELEBEK)[number]; g: number; y: number; par: SharedValue<[number, number]>; opaklik: number }) {
+function Kelebek({ b, kare, g, y, opaklik }: T & { b: (typeof KELEBEK)[number]; g: number; y: number; opaklik: number }) {
   const yer = useDerivedValue(() => {
-    const a = t.value * b.hiz + b.faz;
-    const x = g * (b.x + 0.13 * Math.sin(a * 2.1) + 0.06 * Math.sin(a * 5.3)) + par.value[0] * g * 0.035;
-    const yy = y * (b.y + 0.045 * Math.sin(a * 3.1 + 1) + 0.012 * Math.sin(a * 13)) + par.value[1] * g * 0.018;
+    const { t, par } = kare.value;
+    const a = t * b.hiz + b.faz;
+    const x = g * (b.x + 0.13 * Math.sin(a * 2.1) + 0.06 * Math.sin(a * 5.3)) + par[0] * g * 0.035;
+    const yy = y * (b.y + 0.045 * Math.sin(a * 3.1 + 1) + 0.012 * Math.sin(a * 13)) + par[1] * g * 0.018;
     const yon = Math.cos(a * 2.1) * 0.27 + Math.cos(a * 5.3) * 0.3;
     return [{ translateX: x }, { translateY: yy }, { rotate: yon * 0.9 }];
   });
-  const kanat = usePathValue((p) => {
+  const kanat = useYol(kare, (p, { t }) => {
     'worklet';
     const r = b.boy * Math.min(1.7, g / 390);
     // kısa süre kanat kapatıp dinlenir gibi yavaşlar
-    const ac = 0.18 + 0.82 * Math.abs(Math.sin(t.value * 7.5 + Math.sin(t.value * 0.9 + b.faz) * 4));
+    const ac = 0.18 + 0.82 * Math.abs(Math.sin(t * 7.5 + Math.sin(t * 0.9 + b.faz) * 4));
     for (const s of [-1, 1]) {
       p.moveTo(0, 0);
       p.cubicTo(s * r * 0.5 * ac, -r * 1.25, s * r * 1.5 * ac, -r * 1.1, s * r * 1.15 * ac, -r * 0.1);

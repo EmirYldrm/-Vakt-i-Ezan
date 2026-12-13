@@ -20,6 +20,7 @@
     },
     "android": {
       "package": "com.vaktiezan.app",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#213f69",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -27,13 +28,16 @@
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION",
+        "HIGH_SAMPLING_RATE_SENSORS",
         "SCHEDULE_EXACT_ALARM",
         "USE_EXACT_ALARM",
         "RECEIVE_BOOT_COMPLETED"
       ],
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO"

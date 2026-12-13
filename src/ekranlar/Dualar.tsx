@@ -8,7 +8,7 @@ import { useTema, YAZI } from '../tema';
 import { AYETLER } from '../veri/ayetler';
 import { DUALAR, ZIKIRLER } from '../veri/dualar';
 
-export function Dualar() {
+export const Dualar = React.memo(function Dualar() {
   const [bolum, setBolum] = useState<'dua' | 'tesbih'>('dua');
   return (
     <View style={{ flex: 1, gap: 12 }}>
@@ -16,7 +16,7 @@ export function Dualar() {
       {bolum === 'dua' ? <Liste /> : <Tesbih />}
     </View>
   );
-}
+});
 
 /** Cihaz takvimine göre gün sayısı; ayet gece yarısı değişir */
 const yerelGun = () => { const b = new Date(); return Math.floor(Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) / 86_400_000); };

@@ -4,7 +4,9 @@
   <dimen name="vakit_widget_kose">16dp</dimen>
   <string name="vakit_widget_ad">Sonraki vakit</string>
   <string name="vakit_widget_aciklama">Sonraki namaz vaktine kalan süre</string>
-  <string name="vakit_widget_ornek">Akşam</string>
+  <string name="vakit_widget_ornek">Akşama</string>
   <string name="vakit_widget_ac">Açmak için dokun</string>
-  <string name="vakit_widget_okunan">%1$s vakti %2$s</string>
+  <string name="vakit_widget_dakika">%1$d dk</string>
+  <string name="vakit_widget_okunan">%1$d saat %2$d dakika kaldı</string>
+  <string name="vakit_widget_okunan_dk">%1$d dakika kaldı</string>
 </resources>

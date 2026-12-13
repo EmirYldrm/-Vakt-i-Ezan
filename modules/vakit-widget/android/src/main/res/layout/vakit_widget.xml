@@ -19,19 +19,14 @@
       android:layout_width="match_parent" android:layout_height="wrap_content"
       android:gravity="center" android:includeFontPadding="false" android:maxLines="2"
       android:text="@string/vakit_widget_ornek"
-      android:textColor="#E0FFF6E4" android:textSize="11dp" />
+      android:textColor="#E0FFF6E4" android:textSize="12.5dp" />
 
-    <Chronometer android:id="@+id/sayac"
-      android:layout_width="match_parent" android:layout_height="19dp"
-      android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8dp"
-      android:autoSizeMaxTextSize="15dp" android:autoSizeStepGranularity="0.5dp"
+    <TextView android:id="@+id/kalan"
+      android:layout_width="match_parent" android:layout_height="26dp"
+      android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp"
+      android:autoSizeMaxTextSize="21dp" android:autoSizeStepGranularity="0.5dp"
       android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
       android:gravity="center" android:includeFontPadding="false"
-      android:maxLines="1" android:textColor="#FFF6E4" />
-
-    <TextView android:id="@+id/saat"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:gravity="center" android:includeFontPadding="false" android:maxLines="1"
-      android:text="17:43" android:textColor="#E0FFF6E4" android:textSize="11dp" />
+      android:maxLines="1" android:text="1:13" android:textColor="#FFF6E4" />
   </LinearLayout>
 </FrameLayout>

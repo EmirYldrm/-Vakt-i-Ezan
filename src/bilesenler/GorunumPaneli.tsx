@@ -44,7 +44,7 @@ export function GorunumPaneli({ yukseklik, kapat }: { yukseklik: number; kapat: 
           {anahtar('Kuşlar', 'kuslar')}
           {anahtar('Kelebekler ve taç yapraklar', 'ucusan', true)}
         </View>
-        {secim('Derinlik (telefonu eğince kayar)', 'derinlik', [{ d: 'yok', ad: 'Kapalı' }, { d: 'hafif', ad: 'Hafif' }, { d: 'belirgin', ad: 'Belirgin' }])}
+        {secim('Derinlik (telefonu eğince kayar)', 'derinlik', [{ d: 'yok', ad: 'Kapalı' }, { d: 'hafif', ad: 'Hafif' }, { d: 'orta', ad: 'Orta' }, { d: 'belirgin', ad: 'Belirgin' }, { d: 'guclu', ad: 'Güçlü' }])}
         {secim('Bulutlar', 'bulut', [{ d: 'yok', ad: 'Açık gök' }, { d: 'az', ad: 'Az' }, { d: 'normal', ad: 'Normal' }])}
         {secim('Rüzgâr', 'ruzgar', [{ d: 'hafif', ad: 'Hafif' }, { d: 'normal', ad: 'Normal' }, { d: 'kuvvetli', ad: 'Kuvvetli' }])}
         <Dugme ikincil ad="Varsayılana dön" onPress={() => gorunumAyarla(VARSAYILAN_GORUNUM)} style={{ marginHorizontal: 18, marginTop: 22 }} />

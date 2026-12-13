@@ -46,6 +46,13 @@ export function AyarlarEkrani({ konumAc, onizle, manzaraAc, duzenle, ezanIzle, h
         <Satir baslik="Günü izle" alt="Güneşin ve ayın bir günlük yolculuğunu baştan sona seyret" onPress={onizle} sag={ok} />
         <Satir baslik="Hareketli sahne" alt="Rüzgâr, bulutlar, kuşlar ve yıldızlar" sag={<Anahtar etiket="Hareketli sahne" deger={a.hareket} degis={(hareket) => ayarla({ hareket })} />} />
         <View style={{ padding: 18, paddingTop: 12, gap: 10 }}>
+          <Yazi k="orta">Görüntü kalitesi</Yazi>
+          <Secenekler liste={[{ d: 'oto', ad: 'Otomatik' }, { d: 'yuksek', ad: 'Yüksek' }, { d: 'dengeli', ad: 'Dengeli' }, { d: 'tasarruf', ad: 'Tasarruf' }]} deger={a.kalite} sec={(kalite) => ayarla({ kalite, otoKademe: 0 })} />
+          <Yazi boy={13} renk={t.soluk} style={{ lineHeight: 18 }}>
+            {a.kalite === 'oto' ? 'Sahne telefonuna ağır gelirse kendiliğinden hafifler.' : a.kalite === 'tasarruf' ? 'Donan ya da ısınan telefonlar için. Pili en az bu kullanır.' : 'Donma ya da ısınma olursa Otomatik’i seç.'}
+          </Yazi>
+        </View>
+        <View style={{ padding: 18, paddingTop: 12, gap: 10 }}>
           <Yazi k="orta">Ay</Yazi>
           <Secenekler liste={[{ d: 'herGece', ad: 'Her gece görünsün' }, { d: 'gercek', ad: 'Gerçek saatinde' }]} deger={a.ayModu} sec={(d) => ayarla({ ayModu: d })} />
           <Yazi boy={13} renk={t.soluk} style={{ lineHeight: 18 }}>

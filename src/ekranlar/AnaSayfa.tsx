@@ -1,5 +1,5 @@
 import { BlurView } from 'expo-blur';
-import React, { useState, type ReactNode } from 'react';
+import React, { useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { OkIkon, PinIkon } from '../bilesenler/ikonlar';
 import { TakvimPaneli } from '../bilesenler/TakvimPaneli';
@@ -32,10 +32,11 @@ export function AnaSayfa({ an, d, hava, gece, konumAc }: { an: Date; d: VakitDur
   const kalan = (g.saniye ? sureYaz : sureKisa)(d.siradakiAn.getTime() - an.getTime());
   const etiket = `${VAKIT_ADI[d.siradaki]} vaktine`;
   const gokte = g.duzen === 'gokte';
-  const ozelGun = diniGun(d.gun);
+  // `d` yalnızca dakikada bir değişir; saniye ilerlerken tarih ve vakit satırı yeniden kurulmaz
+  const ozelGun = useMemo(() => diniGun(d.gun), [d]);
   // Dinî günün adı satıra sığsın diye o gün havanın açıklaması yazılmaz, sıcaklık kalır
   const havaAdi = !gokte && !ozelGun;
-  const tarih = [tarihYaz(d.gun), g.hicriTarih && hicriYaz(hicri(d.gun)), ozelGun].filter(Boolean).join(' • ');
+  const tarih = useMemo(() => [tarihYaz(d.gun), g.hicriTarih && hicriYaz(hicri(d.gun)), ozelGun].filter(Boolean).join(' • '), [d, g.hicriTarih, ozelGun]);
   const ayet = AYETLER[Math.floor(Date.UTC(d.gun.yil, d.gun.ay - 1, d.gun.gun) / 86_400_000) % AYETLER.length];
 
   const ilerleme = (
@@ -44,7 +45,9 @@ export function AnaSayfa({ an, d, hava, gece, konumAc }: { an: Date; d: VakitDur
       <View style={[st.isaret, { left: `${oran * 100}%`, backgroundColor: vurgu }]} />
     </View>
   );
-  const vakitler = (
+  const vakitler = useMemo(() => {
+    const b = (boy: number) => boy * YAZI_KATSAYI[g.yaziBoyu];
+    return (
     <Pressable onPress={() => setTakvim(true)} accessibilityRole="button" accessibilityLabel="Günün vakitleri. 30 günlük tabloyu aç" style={st.vakitler}>
       {VAKITLER.map((v) => {
         const secili = v === d.simdiki;
@@ -57,7 +60,8 @@ export function AnaSayfa({ an, d, hava, gece, konumAc }: { an: Date; d: VakitDur
         );
       })}
     </Pressable>
-  );
+    );
+  }, [d, g.yaziBoyu, vurgu, dar, konum.dilim]);
   const sayacSatiri = (
     <View style={st.sayacSatiri}>
       <Yazi k="orta" boy={b(15)} renk={USTYAZI} style={[GOLGE, { flexShrink: 1 }]}>{etiket}</Yazi>

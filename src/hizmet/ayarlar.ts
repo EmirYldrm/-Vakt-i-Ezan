@@ -2,7 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import type { AyModu } from '../sahne/gokyuzu';
 import type { VakitAdi, YontemAdi } from '../vakit/hesap';
+import type { Kalite } from '../sahne/kalite';
 import { ISTANBUL, type Sehir } from '../veri/sehirler';
+import { ayarlariDenetle } from './ayarDenetimi';
 import { VARSAYILAN_GORUNUM, type DogaSesiAyari, type Gorunum, type SahneHavasi, type SesDuzeyi } from './gorunum';
 
 export type Ayarlar = {
@@ -18,6 +20,9 @@ export type Ayarlar = {
   bildirimOnce: number;
   ayModu: AyModu;
   hareket: boolean;
+  kalite: Kalite;
+  /** Otomatik kalitenin bu telefonda indiği kademe */
+  otoKademe: number;
   gorunum: Gorunum;
   /** Manzara modunda ekran kendiliğinden kapanmasın */
   manzaraUyanik: boolean;
@@ -34,7 +39,7 @@ export type Ayarlar = {
 
 const VARSAYILAN: Ayarlar = {
   kurulum: false, konum: ISTANBUL, otomatikKonum: false, yontem: 'diyanet', ikindiGolge: 1,
-  duzeltme: {}, bildirim: {}, bildirimOnce: 0, ayModu: 'herGece', hareket: true,
+  duzeltme: {}, bildirim: {}, bildirimOnce: 0, ayModu: 'herGece', hareket: true, kalite: 'oto', otoKademe: 0,
   gorunum: VARSAYILAN_GORUNUM, manzaraUyanik: false, manzaraSayisi: 0,
   dogaSesi: 'kapali', sesDuzeyi: 'orta', ezanAni: true,
   hava: true, havaSahne: 'gercek',
@@ -48,10 +53,7 @@ const abone = (f: () => void) => { dinleyenler.add(f); return () => { dinleyenle
 export async function ayarlariYukle() {
   try {
     const ham = await AsyncStorage.getItem(ANAHTAR);
-    if (ham) {
-      const kayit = JSON.parse(ham);
-      durum = { ...VARSAYILAN, ...kayit, gorunum: { ...VARSAYILAN_GORUNUM, ...kayit.gorunum } };
-    }
+    if (ham) durum = ayarlariDenetle(JSON.parse(ham), VARSAYILAN);
   } catch { /* bozuk kayıt: varsayılanlarla devam */ }
   dinleyenler.forEach((f) => f());
 }

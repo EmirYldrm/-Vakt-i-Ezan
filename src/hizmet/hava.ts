@@ -54,7 +54,7 @@ export function useHava(acik: boolean, aktif: boolean, { enlem, boylam }: Konum)
     (async () => {
       try {
         const k = JSON.parse((await AsyncStorage.getItem(ANAHTAR)) ?? 'null') as Kayit | null;
-        const yas = k ? Date.now() - k.hava.an : Infinity;
+        const yas = k && Number.isFinite(k.hava?.sicaklik) && k.hava.sahne && k.hava.ad ? Date.now() - k.hava.an : Infinity;
         // Geçerli kayıt yoksa bellekteki bayat ölçüm de silinir (uygulama uzun süre sonra çevrimdışı açılmış olabilir)
         yaz(k?.adres === adres && yas >= 0 && yas < GECERLI ? k : null);
       } catch { yaz(null); }

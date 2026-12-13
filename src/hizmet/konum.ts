@@ -1,7 +1,21 @@
 import { getCalendars } from 'expo-localization';
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 import { SEHIRLER, type Sehir } from '../veri/sehirler';
+import type { Konum } from '../vakit/hesap';
 import { ayarla } from './ayarlar';
+
+/** Yaklaşık 100 m: vakit ve kıble için fazlasıyla yeterli, kişinin tam yeri telefonda bile saklanmaz */
+const yuvarla = (x: number) => Math.round(x * 1000) / 1000;
+
+/** Telefonun bilinen son yeri; izin verilmemişse sormadan null döner */
+export async function gercekYer(): Promise<Konum | null> {
+  try {
+    if (Platform.OS === 'web' || !(await Location.getForegroundPermissionsAsync()).granted) return null;
+    const k = await Location.getLastKnownPositionAsync({ maxAge: 2 * 3_600_000 });
+    return k && { enlem: yuvarla(k.coords.latitude), boylam: yuvarla(k.coords.longitude) };
+  } catch { return null; }
+}
 
 /** Cihaz konumunu alır. Yer adı işletim sisteminin kendi servisinden gelir; bulunamazsa en yakın şehir yazılır. */
 export async function konumuBul(izinIste: boolean): Promise<'tamam' | 'izin-yok' | 'hata'> {
@@ -13,7 +27,7 @@ export async function konumuBul(izinIste: boolean): Promise<'tamam' | 'izin-yok'
     const k =
       (await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 }).catch(() => null)) ??
       (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
-    const { latitude: enlem, longitude: boylam } = k.coords;
+    const enlem = yuvarla(k.coords.latitude), boylam = yuvarla(k.coords.longitude);
     let ad = '';
     let ulke = '';
     try {
