@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/zemin_yatsi"
+  android:gravity="center"
+  android:orientation="vertical"
+  android:padding="10dp">
+
+  <TextView android:id="@+id/baslik"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:gravity="center" android:text="@string/vakit_widget_ornek"
+    android:textColor="#E0FFF6E4" android:textSize="14sp" />
+
+  <Chronometer android:id="@+id/sayac"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
+    android:includeFontPadding="false" android:layout_marginTop="4dp" android:layout_marginBottom="5dp"
+    android:maxLines="1" android:textColor="#FFF6E4" android:textSize="30sp" />
+
+  <TextView android:id="@+id/saat"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="17:43" android:textColor="#E0FFF6E4" android:textSize="14sp" />
+</LinearLayout>

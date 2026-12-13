@@ -1,0 +1,61 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
+import type { AyModu } from '../sahne/gokyuzu';
+import type { VakitAdi, YontemAdi } from '../vakit/hesap';
+import { ISTANBUL, type Sehir } from '../veri/sehirler';
+import { VARSAYILAN_GORUNUM, type DogaSesiAyari, type Gorunum, type SesDuzeyi } from './gorunum';
+
+export type Ayarlar = {
+  kurulum: boolean;
+  konum: Sehir;
+  /** true ise konum açılışta cihazdan yenilenir */
+  otomatikKonum: boolean;
+  yontem: YontemAdi;
+  ikindiGolge: 1 | 2;
+  duzeltme: Partial<Record<VakitAdi, number>>;
+  bildirim: Partial<Record<VakitAdi, boolean>>;
+  /** Vakitten kaç dakika önce; 0 = tam vaktinde */
+  bildirimOnce: number;
+  ayModu: AyModu;
+  hareket: boolean;
+  gorunum: Gorunum;
+  /** Manzara modunda ekran kendiliğinden kapanmasın */
+  manzaraUyanik: boolean;
+  /** Manzara moduna kaç kez girildi; ilk birkaç seferde çıkış ipucu gösterilir */
+  manzaraSayisi: number;
+  dogaSesi: DogaSesiAyari;
+  sesDuzeyi: SesDuzeyi;
+  /** Vakit girince kandiller, kuşlar ve ışık halesi */
+  ezanAni: boolean;
+};
+
+const VARSAYILAN: Ayarlar = {
+  kurulum: false, konum: ISTANBUL, otomatikKonum: false, yontem: 'diyanet', ikindiGolge: 1,
+  duzeltme: {}, bildirim: {}, bildirimOnce: 0, ayModu: 'herGece', hareket: true,
+  gorunum: VARSAYILAN_GORUNUM, manzaraUyanik: false, manzaraSayisi: 0,
+  dogaSesi: 'kapali', sesDuzeyi: 'orta', ezanAni: true,
+};
+const ANAHTAR = 'ayarlar.v1';
+
+let durum = VARSAYILAN;
+const dinleyenler = new Set<() => void>();
+const abone = (f: () => void) => { dinleyenler.add(f); return () => { dinleyenler.delete(f); }; };
+
+export async function ayarlariYukle() {
+  try {
+    const ham = await AsyncStorage.getItem(ANAHTAR);
+    if (ham) {
+      const kayit = JSON.parse(ham);
+      durum = { ...VARSAYILAN, ...kayit, gorunum: { ...VARSAYILAN_GORUNUM, ...kayit.gorunum } };
+    }
+  } catch { /* bozuk kayıt: varsayılanlarla devam */ }
+  dinleyenler.forEach((f) => f());
+}
+export function ayarla(yeni: Partial<Ayarlar>) {
+  durum = { ...durum, ...yeni };
+  dinleyenler.forEach((f) => f());
+  AsyncStorage.setItem(ANAHTAR, JSON.stringify(durum)).catch(() => {});
+}
+export const gorunumAyarla = (yeni: Partial<Gorunum>) => ayarla({ gorunum: { ...durum.gorunum, ...yeni } });
+export const ayarlariOku = () => durum;
+export const useAyarlar = () => useSyncExternalStore(abone, ayarlariOku, ayarlariOku);
