@@ -1,0 +1,11 @@
+{
+  "name": "vakt-i-ezan-sunucu",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sayfalar": "tsx sayfalar.ts",
+    "dene": "wrangler dev",
+    "yayinla": "tsx sayfalar.ts && wrangler deploy"
+  },
+  "devDependencies": { "tsx": "^4.23.16", "wrangler": "4.176.0" }
+}

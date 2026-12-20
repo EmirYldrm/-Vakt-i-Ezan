@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vakt-i-ezan",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Kullanıcı isteklerinin kaydı tutulmaz: gizlilik metninde söz verildi, açma
+  "observability": { "enabled": false },
+  "assets": { "directory": "./public" },
+  // 5 dakikada bir en bayat 6 şehir yenilenir; saat başına denk gelmez (MET Norway'in ricası)
+  "triggers": { "crons": ["2-59/5 * * * *"] },
+  // Kimliği yazılmadığı için depo ilk yayında kendiliğinden açılır
+  "kv_namespaces": [{ "binding": "DEPO" }],
+  "ratelimits": [
+    { "name": "ISTEK_SINIRI", "namespace_id": "7101", "simple": { "limit": 120, "period": 60 } },
+    { "name": "PANEL_SINIRI", "namespace_id": "7102", "simple": { "limit": 10, "period": 60 } }
+  ],
+  "vars": {
+    // Cloudflare'de ücretli pakete geçilince "ucretli" yazılır: panel aylık sınırı ve ücreti gösterir
+    "PAKET": "ucretsiz",
+    // MET Norway'in istediği iletişim adresi: yayınlanan sitenin /destek sayfası
+    "ILETISIM_ADRESI": "https://vakt-i-ezan.vakt-i-ezan-sunucu.workers.dev/destek"
+  }
+}

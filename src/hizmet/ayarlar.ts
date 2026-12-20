@@ -3,12 +3,15 @@ import { useSyncExternalStore } from 'react';
 import type { AyModu } from '../sahne/gokyuzu';
 import type { VakitAdi, YontemAdi } from '../vakit/hesap';
 import type { Kalite } from '../sahne/kalite';
+import type { ManzaraKimligi } from '../sahne/manzaralar';
 import { ISTANBUL, type Sehir } from '../veri/sehirler';
 import { ayarlariDenetle } from './ayarDenetimi';
 import { VARSAYILAN_GORUNUM, type DogaSesiAyari, type Gorunum, type SahneHavasi, type SesDuzeyi } from './gorunum';
 
 export type Ayarlar = {
   kurulum: boolean;
+  /** İlk açılış gezgini izlendi ya da geçildi */
+  gezgin: boolean;
   konum: Sehir;
   /** true ise konum açılışta cihazdan yenilenir */
   otomatikKonum: boolean;
@@ -32,17 +35,19 @@ export type Ayarlar = {
   sesDuzeyi: SesDuzeyi;
   /** Vakit girince kandiller, kuşlar ve ışık halesi */
   ezanAni: boolean;
-  /** Ana ekranda sıcaklık; yaklaşık konumu Open-Meteo'ya gönderir */
+  /** Ana ekranda sıcaklık; sunucumuza en yakın şehrin adı gönderilir */
   hava: boolean;
   havaSahne: SahneHavasi;
+  /** Kütüphaneden seçilen arka plan */
+  manzara: ManzaraKimligi;
 };
 
 const VARSAYILAN: Ayarlar = {
-  kurulum: false, konum: ISTANBUL, otomatikKonum: false, yontem: 'diyanet', ikindiGolge: 1,
+  kurulum: false, gezgin: false, konum: ISTANBUL, otomatikKonum: false, yontem: 'diyanet', ikindiGolge: 1,
   duzeltme: {}, bildirim: {}, bildirimOnce: 0, ayModu: 'herGece', hareket: true, kalite: 'oto', otoKademe: 0,
   gorunum: VARSAYILAN_GORUNUM, manzaraUyanik: false, manzaraSayisi: 0,
   dogaSesi: 'kapali', sesDuzeyi: 'orta', ezanAni: true,
-  hava: true, havaSahne: 'gercek',
+  hava: true, havaSahne: 'gercek', manzara: 'koy',
 };
 const ANAHTAR = 'ayarlar.v1';
 

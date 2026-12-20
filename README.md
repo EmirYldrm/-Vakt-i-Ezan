@@ -14,27 +14,31 @@ iOS ve Android için, arka planı güneşin ve ayın gerçek durumuna göre yaş
 
 Widget'lar yerel kod içerdiği için Expo Go'da ve tarayıcıda görünmez; derlenmiş sürüm gerekir.
 
-Tarayıcıda belirli bir anı görmek için adrese `?an=2026-12-13T20:30:00%2B03:00` eklenir. `&centik=1` çentikli telefon boşluklarını taklit eder.
+Tarayıcıda belirli bir anı görmek için adrese `?an=2026-12-13T20:30:00%2B03:00` eklenir. `&centik=1` çentikli telefon boşluklarını taklit eder, `&manzara=ortakoy` arka planı seçer.
 
 ## Yapı
 
 - `src/vakit/`: vakit, hicrî takvim ve kıble hesabı. İnternet kullanmaz.
 - `src/pusula/`: kıble pusulası. Android'de yön ham ivmeölçer ve manyetik alan ölçümünden hesaplanır (`hesap.ts`), titreşim süzülür, gerçek kuzey düzeltmesi Dünya Manyetik Modeli'nden (WMM2025, 2029 sonuna kadar geçerli) gelir. Ölçülen alan yerinkine benzemiyorsa kullanıcı uyarılır. iPhone kendi pusulasını kullanır.
 - `src/sahne/gokyuzu.ts`: bir andaki güneş, ay ve renk durumu. Vakitlerin renkleri buradaki tablodadır.
-- `src/sahne/golgelendirici.ts`: sahnenin GPU kodu (rüzgâr, bulut, yıldız, ay evresi, ışıklar).
+- `src/sahne/golgelendirici.ts`: sahnenin GPU kodu (rüzgâr, bulut, yıldız, ay evresi, ışıklar, su, duman). Kod her manzara için ayrı üretilir; manzarada olmayan öğe hesaplanmaz.
+- `src/sahne/manzaralar.ts`: arka plan kütüphanesi: ad, yerleşim, su, duman, yürüyen insanlar, tavaf, balon, vapur, fıskiye ve kuşlar. `manzaraDosyalari.ts`: görselleri. `Figurler.tsx`: bunları çizen katman. `ton.ts`: tek dokunun beş vakte uyarlanan rengi. Yalnızca seçili manzara belleğe alınır.
 - `src/sahne/kare.ts`: sahnenin tek saati; her şey birlikte, en çok 30 kare/sn yenilenir (`usePathValue` ve `useClock` kullanma, sahneyi ekran hızında çizdirir). `kalite.ts`: çözünürlük ve hız kademeleri, otomatik hafifleme.
-- `src/sahne/Canlilar.tsx`: ezan vaktinde havalanan kuşlar, kelebekler, taç yapraklar. `Egim.tsx`: telefonun eğimini derinlik kaymasına çevirir (tarayıcıda fare).
+- `src/sahne/Canlilar.tsx`: ezan vaktinde havalanan kuşlar, taç yapraklar. `Egim.tsx`: telefonun eğimini derinlik kaymasına çevirir (tarayıcıda fare).
 - `src/hizmet/DogaSesi.tsx`: rüzgâr ve geceleri cırcır böceği sesi.
-- `src/hizmet/hava.ts`, `havaCevir.ts`: Open-Meteo'dan anlık hava (anahtarsız). Konum 10 km'ye yuvarlanır, kapalıyken istek atılmaz, çevrimdışı son ölçüm en çok 3 saat gösterilir.
+- `src/hizmet/hava.ts`, `havaCevir.ts`: kendi hava sunucumuzdan en yakın şehrin 48 saatlik tahmini (kaynak MET Norway). En yakın şehri telefon bulur, koordinat gönderilmez. 3 saatte bir, yalnızca uygulama açıkken sorulur; tahmin 24 saat internetsiz de ilerler.
+- `sunucu/`: Cloudflare'deki hava sunucusu, kullanım paneli ve gizlilik sayfaları. Kurulumu `sunucu/README.md` içinde.
+- `src/veri/yasal.ts`: gizlilik politikası ve KVKK aydınlatma metni; hem uygulama hem web sayfaları buradan üretilir.
+- `src/bilesenler/Gezgin.tsx`, `gezginAdimlari.ts`: ilk açılış tanıtımı. Yeni bir yeri göstermek için ona `useHedef('ad')` verilir ve adımlara eklenir.
 - `src/hizmet/gorunum.ts`: kullanıcının kişiselleştirebildiği görünüm seçenekleri ve varsayılanları.
-- `src/ekranlar/`, `src/bilesenler/`: arayüz. Manzara modu `Manzara.tsx`, canlı düzenleyici `GorunumPaneli.tsx`; hareketler `Uygulama.tsx` içinde.
+- `src/ekranlar/`, `src/bilesenler/`: arayüz. Arka plan kütüphanesi `Manzaralar.tsx`, manzara modu `Manzara.tsx`, canlı düzenleyici `GorunumPaneli.tsx`; hareketler `Uygulama.tsx` içinde.
 - `modules/vakit-widget/`: Android widget'ı (Kotlin), tek hücre, uygulama ikonu boyunda. Yalnızca "Akşama 1:13" yazar; dakikada bir, telefonu uyandırmayan alarmla yenilenir. `widgets/VakitWidget.tsx`: iOS widget'ı.
-- `assets/sahne/`: beş vakte ait manzara dokusu, bulut şeritleri, hareket haritası, kar ve sis örtüsü (`ortu.png`) ve en öndeki çiçek katmanı (`on.webp`). `assets/ses/`: doğa sesleri.
+- `assets/manzara/`: kütüphanedeki manzaralar (doku, haritalar, figürler, kapak). `assets/sahne/`: varsayılan köyün beş vakte ait manzara dokusu, bulut şeritleri, hareket haritası, kar ve sis örtüsü (`ortu.png`) ve en öndeki çiçek katmanı (`on.webp`). `assets/ses/`: doğa sesleri.
 - `araclar/`: bu dokuları `tasarim/` klasöründeki çizimlerden üreten Python betikleri; numara sırasıyla, geçici bir klasör yolu verilerek çalıştırılır. 7, 8, 9 ve 10 yol istemez; 9 doğa seslerini sıfırdan üretir.
 
 ## Güvenlik ve gizlilik
 
-- Hesap, reklam ve izleme yoktur. Uygulamanın kendi gönderdiği tek istek Open-Meteo'ya gider (konum 10 km'ye yuvarlı). Yer adını telefonun kendi konum servisi bulur; ona 100 m'ye yuvarlı konum verilir.
+- Hesap, reklam ve izleme yoktur. Uygulamanın kendi attığı tek istek hava sunucumuza gider ve yalnızca şehir adı taşır. Yer adını telefonun kendi konum servisi bulur; ona 100 m'ye yuvarlı konum verilir.
 - Android'de yalnızca yaklaşık konum izni istenir. Kütüphanelerin eklediği gereksiz izinler `app.json` içindeki `blockedPermissions` ile çıkarılır; ayarlar ve konum bulut yedeğine girmez.
 - Saklanan ayarlar açılışta denetlenir (`src/hizmet/ayarDenetimi.ts`). Yeni bir ayar eklenince buraya kuralı da yazılmalıdır, yoksa tür denetimi hata verir.
 - `package.json` içindeki `overrides`, açığı bilinen iki dolaylı paketi (`minimatch`, `css-what`) düzeltilmiş sürüme çeker.
@@ -45,11 +49,16 @@ Arkadan öne: gök, güneş, ay ve yıldızlar → uzak bulutlar → yakın bulu
 
 ## Yeni arka plan eklemek
 
-Aynı kadrajdan `sabah`, `ogle`, `ikindi`, `aksam`, `gece` adlı, gökyüzü saydam 1530×1474 dokular ve bir `harita.png` (kırmızı: rüzgârda salınma, yeşil: gece ışıkları, mavi: yakınlık) yeterlidir.
+1. Özgün görsel (9:16) `ARKAPLANLAR/` klasörüne konur. Bu klasör depoya gönderilmez.
+2. `araclar/11_manzara_maskesi.py` gökyüzünü ayırır: `IC` yapının içinden, `DIS` gökten geçen çizgilerdir. Çıktı gözle denetlenir.
+3. `araclar/12_manzara_hazirla.py` haritaları çıkarır: ağaçlar, su, ışıklar, havada donmuş çizili kuşların silinmesi, hareket edecek figürlerin kesilmesi.
+4. `manzaralar.ts` ve `manzaraDosyalari.ts` dosyalarına birer kayıt eklenir. `npm test` dosyaları, gölgelendiriciyi ve ekran ölçülerini denetler.
+5. `npx tsx araclar/sahne_hizi.ts` çizim yükünü varsayılan manzarayla karşılaştırır.
 
 ## Yayından önce
 
-- Open-Meteo'nun ücretsiz servisi yalnızca ticari olmayan kullanım içindir; reklam ya da abonelik eklenirse ücretli plan gerekir.
+- `npm run yayin` eksikleri söyler; adımlar ve mağaza formlarının cevapları `magaza/YAYIN.md` içindedir.
+- Reklam ya da satın alma eklenirse gizlilik metinleri, mağaza beyanları ve `app.json` içindeki `AD_ID` engeli birlikte değişmelidir.
 - Ayet meâlleri ve dua metinleri bir ilahiyatçıya kontrol ettirilmeli (`src/veri/`).
-- `USE_EXACT_ALARM` izni Google Play'de gerekçe ister; vakit bildirimleri ve widget için kullanılır.
+- Android 14 ve sonrasında tam vaktinde bildirim ve widget için kullanıcı Ayarlar'daki "Tam vaktinde çalışsın" satırından izin verir; vermezse birkaç dakika gecikebilir.
 - 48° üstü enlemlerde imsak ve yatsı yaklaşık kuralla sınırlanır, Diyanet'in o bölgelere özel takvimiyle fark edebilir.

@@ -25,3 +25,6 @@ export const sehirAra = (q: string) => {
   const a = sade(q.trim());
   return a ? SEHIRLER.filter((s) => sade(s.ad).includes(a) || sade(s.ulke).startsWith(a)) : SEHIRLER;
 };
+
+/** Hava sunucusundaki adı: "İstanbul" → "istanbul", "New York" → "new-york". Sunucu yalnızca bu listeyi tanır */
+export const sehirKimligi = (s: Sehir) => sade(s.ad).normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

@@ -36,6 +36,19 @@ export const AyarIkon = ({ renk, boy = 26 }: P) => (
     }).join('') + 'z'} />
   </Svg>
 );
+export const ManzaraIkon = ({ renk, boy = 26 }: P) => (
+  <Svg width={boy} height={boy} viewBox="0 0 24 24">
+    <Path {...c(renk)} d="M5.500 4h13a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+    <Circle {...c(renk, 1.5)} cx={8.8} cy={9} r={1.7} />
+    <Path {...c(renk)} d="M3.800 17.200 9 12.800l3 2.600 4.200-4.400 4.200 4.200" />
+  </Svg>
+);
+export const GozIkon = ({ renk, boy = 19 }: P) => (
+  <Svg width={boy} height={boy} viewBox="0 0 24 24">
+    <Path {...c(renk, 1.9)} d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z" /><Circle {...c(renk, 1.9)} cx={12} cy={12} r={2.900} />
+  </Svg>
+);
+export const TikIkon = ({ renk, boy = 15 }: P) => <Svg width={boy} height={boy} viewBox="0 0 24 24"><Path {...c(renk, 3.2)} d="M5 12.500l4.700 4.700L19.500 7.200" /></Svg>;
 export const PinIkon = ({ renk, boy = 18 }: P) => (
   <Svg width={boy} height={boy} viewBox="0 0 24 24">
     <Path {...c(renk, 2)} d="M12 21s7-6.2 7-11.4A7 7 0 0 0 5 9.6C5 14.8 12 21 12 21z" /><Circle {...c(renk, 2)} cx={12} cy={9.8} r={2.4} />

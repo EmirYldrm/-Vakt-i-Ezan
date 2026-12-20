@@ -47,3 +47,10 @@ yarn-error.*
 *.ipa
 /.claude/settings.local.json
 __pycache__/
+
+# ücretli olacak arka planların asılları; depo herkese açık olduğu için gönderilmez
+/ARKAPLANLAR/
+
+# hava sunucusunun gizli değerleri ve yerel kayıtları
+.dev.vars*
+.wrangler/

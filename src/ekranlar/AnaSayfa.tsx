@@ -2,6 +2,7 @@ import { BlurView } from 'expo-blur';
 import React, { useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { OkIkon, PinIkon } from '../bilesenler/ikonlar';
+import { useHedef } from '../bilesenler/Gezgin';
 import { TakvimPaneli } from '../bilesenler/TakvimPaneli';
 import { HavaIkon } from '../bilesenler/HavaIkon';
 import { GOLGE, Yazi } from '../bilesenler/temel';
@@ -22,6 +23,7 @@ export const GOK_BOSLUGU = 76;
 export function AnaSayfa({ an, d, hava, gece, konumAc }: { an: Date; d: VakitDurumu; hava: Hava | null; gece: boolean; konumAc: () => void }) {
   const { konum, gorunum: g } = useAyarlar();
   const { height, width } = useWindowDimensions();
+  const konumHedefi = useHedef('konum'), vakitHedefi = useHedef('vakitler');
   const [takvim, setTakvim] = useState(false);
   const [acik, setAcik] = useState(false);
   const b = (boy: number) => boy * YAZI_KATSAYI[g.yaziBoyu];
@@ -72,7 +74,7 @@ export function AnaSayfa({ an, d, hava, gece, konumAc }: { an: Date; d: VakitDur
   return (
     <View style={{ flex: 1 }}>
       <View>
-      <Pressable onPress={konumAc} accessibilityRole="button" accessibilityLabel={`Konum: ${konum.ad}. Değiştir`} style={[st.baslik, gokte ? { alignItems: 'center' } : hava && { paddingRight: havaAdi ? b(128) : b(58) }]}>
+      <Pressable ref={konumHedefi} onPress={konumAc} accessibilityRole="button" accessibilityLabel={`Konum: ${konum.ad}. Değiştir`} style={[st.baslik, gokte ? { alignItems: 'center' } : hava && { paddingRight: havaAdi ? b(128) : b(58) }]}>
         <View style={st.yan}>
           <PinIkon renk={USTYAZI} />
           <Yazi k="yari" boy={b(16)} renk={USTYAZI} numberOfLines={1} style={[{ flexShrink: 1 }, GOLGE]}>{konum.ad}</Yazi>
@@ -101,6 +103,7 @@ export function AnaSayfa({ an, d, hava, gece, konumAc }: { an: Date; d: VakitDur
       )}
       <View style={{ flex: 1 }} />
 
+      <View ref={vakitHedefi} collapsable={false}>
       <Arka tur={g.zemin}>
         {g.ayet && <Yazi k="orta" boy={b(13)} renk={USTYAZI} style={[GOLGE, { lineHeight: b(19), paddingBottom: 14 }]}>“{ayet.metin}” ({ayet.kaynak})</Yazi>}
         {g.duzen === 'sade' ? (
@@ -112,6 +115,7 @@ export function AnaSayfa({ an, d, hava, gece, konumAc }: { an: Date; d: VakitDur
         )}
         {(g.duzen !== 'sade' || acik) && vakitler}
       </Arka>
+      </View>
       <TakvimPaneli acik={takvim} kapat={() => setTakvim(false)} bugun={d.gun} />
     </View>
   );

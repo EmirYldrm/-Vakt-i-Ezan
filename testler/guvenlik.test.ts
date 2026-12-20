@@ -3,28 +3,29 @@ import fs from 'node:fs';
 import test from 'node:test';
 import { ayarlariDenetle } from '../src/hizmet/ayarDenetimi';
 import { VARSAYILAN_GORUNUM } from '../src/hizmet/gorunum';
-import { havaAdresi } from '../src/hizmet/havaCevir';
+import { enYakinSehir, havaAdresi } from '../src/hizmet/havaCevir';
+import { YAYIN_ADRESI } from '../src/hizmet/sunucu';
 import { hesapAyari } from '../src/hizmet/hesapAyari';
 import type { Ayarlar } from '../src/hizmet/ayarlar';
 import { vakitDurumu } from '../src/vakit/durum';
 import { ISTANBUL } from '../src/veri/sehirler';
 
 const V: Ayarlar = {
-  kurulum: false, konum: ISTANBUL, otomatikKonum: false, yontem: 'diyanet', ikindiGolge: 1, duzeltme: {}, bildirim: {}, bildirimOnce: 0,
+  kurulum: false, gezgin: false, konum: ISTANBUL, otomatikKonum: false, yontem: 'diyanet', ikindiGolge: 1, duzeltme: {}, bildirim: {}, bildirimOnce: 0,
   ayModu: 'herGece', hareket: true, kalite: 'oto', otoKademe: 0, gorunum: VARSAYILAN_GORUNUM, manzaraUyanik: false, manzaraSayisi: 0,
-  dogaSesi: 'kapali', sesDuzeyi: 'orta', ezanAni: true, hava: true, havaSahne: 'gercek',
+  dogaSesi: 'kapali', sesDuzeyi: 'orta', ezanAni: true, hava: true, havaSahne: 'gercek', manzara: 'koy',
 };
 const oku = (f: string) => fs.readFileSync(f, 'utf8');
 
 test('geçerli ayarlar olduğu gibi geri gelir', () => {
-  const a: Ayarlar = { ...V, kurulum: true, yontem: 'mwl', ikindiGolge: 2, duzeltme: { ogle: -3 }, bildirim: { imsak: true, aksam: false }, bildirimOnce: 30, kalite: 'dengeli', otoKademe: 4,
+  const a: Ayarlar = { ...V, kurulum: true, yontem: 'mwl', ikindiGolge: 2, duzeltme: { ogle: -3 }, bildirim: { imsak: true, aksam: false }, bildirimOnce: 30, kalite: 'dengeli', otoKademe: 4, manzara: 'ortakoy',
     konum: { ad: 'Çankaya, Ankara', ulke: 'Türkiye', enlem: 39.917, boylam: 32.862, dilim: 'Europe/Istanbul' }, gorunum: { ...VARSAYILAN_GORUNUM, derinlik: 'guclu', vurgu: 'gul' } };
   assert.deepEqual(ayarlariDenetle(JSON.parse(JSON.stringify(a)), V), a);
 });
 test('bozuk kayıt varsayılana döner, vakit hesabı çökmez', () => {
   const kotu: unknown[] = [null, 5, 'x', [], {}, { konum: null }, { konum: { ad: 'A', ulke: '', enlem: 'x', boylam: 3, dilim: 'UTC' } },
     { konum: { ad: 'A', ulke: '', enlem: 41, boylam: 29, dilim: 'Yok/Boyle' } }, { konum: { ad: 'A', ulke: '', enlem: 400, boylam: 29, dilim: 'UTC' } },
-    { yontem: 'yok' }, { yontem: '__proto__' }, { yontem: 'constructor' }, { gorunum: { vurgu: 'toString', yaziBoyu: 9 } }, { duzeltme: { ogle: 1e9, imsak: 'a' } },
+    { yontem: 'yok' }, { manzara: 'silinmis' }, { yontem: '__proto__' }, { yontem: 'constructor' }, { gorunum: { vurgu: 'toString', yaziBoyu: 9 } }, { duzeltme: { ogle: 1e9, imsak: 'a' } },
     { otoKademe: 2.5 }, { otoKademe: -1 }, { bildirimOnce: -50 }, JSON.parse('{"__proto__":{"kirli":true},"hava":"evet"}')];
   for (const k of kotu) {
     const a = ayarlariDenetle(k, V);
@@ -37,12 +38,14 @@ test('bilinmeyen alanlar saklanmaz', () => {
   assert.ok(!('fazla' in ayarlariDenetle({ fazla: 1, kurulum: true }, V)));
 });
 
-test('dışarı giden tek adres Open-Meteo ve konum 10 km\'ye yuvarlanır', () => {
-  const u = new URL(havaAdresi(41.00823, 28.97841));
-  assert.deepEqual([u.protocol, u.host, u.searchParams.get('latitude'), u.searchParams.get('longitude')], ['https:', 'api.open-meteo.com', '41.0', '29.0']);
-  const kaynak = fs.readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => oku(`src/${f}`)).join('\n');
-  const adresler = [...kaynak.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]);
-  assert.deepEqual([...new Set(adresler)], ['api.open-meteo.com']);
+test('uygulama yalnızca kendi hava sunucusuna bağlanır ve konum göndermez', () => {
+  const dosyalar = fs.readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => [f, oku(`src/${f}`)] as const);
+  const adresler = dosyalar.flatMap(([, m]) => [...m.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((x) => x[1]));
+  assert.ok(new Set(adresler).size <= 1, adresler.join());
+  assert.ok(YAYIN_ADRESI === '' || /^https:\/\/[a-z0-9.-]+$/.test(YAYIN_ADRESI));
+  assert.deepEqual(dosyalar.filter(([, m]) => /\bfetch\(|XMLHttpRequest|WebSocket/.test(m)).map(([f]) => f.replace(/\\/g, '/')), ['hizmet/hava.ts']);
+  // İsteğe giren tek değişken, 127 şehirlik listeden gelen kimliktir
+  assert.equal(new URL(havaAdresi('https://h.test', enYakinSehir({ enlem: 41.00823, boylam: 28.97841 })!)).href, 'https://h.test/v1/hava/istanbul');
 });
 test('Android: gereksiz izinler kapalı, widget dışarıya kapalı, konum yedeklenmez', () => {
   const a = JSON.parse(oku('app.json')).expo.android;

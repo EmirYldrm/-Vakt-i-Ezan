@@ -1,40 +1,65 @@
 import {
-  Canvas, Fill, ImageShader, Path, Shader, Group, Skia, useImage, type SkImage,
+  Canvas, Fill, ImageShader, loadData, Path, Shader, Group, Skia, type SkImage, type SkRuntimeEffect,
 } from '@shopify/react-native-skia';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeOut, useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import type { Bulut } from '../hizmet/gorunum';
-import { Guvercinler, Kelebekler, TacYapraklar } from './Canlilar';
+import { Guvercinler, TacYapraklar } from './Canlilar';
+import { Figurler, Fiskiyeler, KusTurlari } from './Figurler';
 import type { Doku, GokDurumu } from './gokyuzu';
-import { SAHNE_SKSL } from './golgelendirici';
+import { sahneSksl } from './golgelendirici';
 import { KADEMELER } from './kalite';
 import { useKare, useYol, type Kare } from './kare';
+import { DOSYALAR } from './manzaraDosyalari';
+import { MANZARALAR, sahneOlculeri, type ManzaraKimligi } from './manzaralar';
+import { tonMatrisi, vakitTonu } from './ton';
 
-const DOKU_G = 1530;
-const DOKU_Y = 1474;
-/** Dokuda tepelerin gökle buluştuğu yükseklik */
-const UFUK = 205;
-/** Dokuda minarenin şerefesi */
-const SEREFE = [1101, 201];
 /** Ön bitkilerin vakte göre rengi: her dokunun çayırının öğle dokusuna oranı */
 const ON_RENK: Record<Doku, [number, number, number]> = {
   sabah: [1, 0.87, 0.85], ogle: [1, 1, 1], ikindi: [0.93, 0.83, 0.82], aksam: [0.93, 0.62, 0.55], gece: [0.34, 0.42, 0.77],
 };
 
-const efekt = Skia.RuntimeEffect.Make(SAHNE_SKSL)!;
+type Yuklu = { kimlik: ManzaraKimligi; efekt: SkRuntimeEffect; doku: SkImage | Record<Doku, SkImage>; harita: SkImage; ortu: SkImage; figur: SkImage | null };
+type Ortak = { yakin: SkImage; uzak: SkImage; on: SkImage };
+
+const hataYaz = (e: unknown) => { if (__DEV__) console.error('Manzara yüklenemedi', e); };
+
+async function resim(kaynak: number) {
+  const r = await loadData(kaynak, (d) => Skia.Image.MakeImageFromEncoded(d));
+  if (!r) throw new Error('Görsel açılamadı');
+  return r;
+}
+/** Web'de require sayı değil nesne döndürdüğü için türe değil içeriğe bakılır */
+const besVakit = (d: number | Record<Doku, number>): d is Record<Doku, number> => typeof d === 'object' && 'ogle' in d;
+async function manzarayiYukle(kimlik: ManzaraKimligi): Promise<Yuklu> {
+  const { doku, harita, ortu, figur } = DOSYALAR[kimlik], m = MANZARALAR[kimlik], tek = !besVakit(doku);
+  const dokular = !besVakit(doku) ? resim(doku)
+    : Promise.all(Object.entries(doku).map(async ([k, v]) => [k, await resim(v)] as const)).then((l) => Object.fromEntries(l) as Record<Doku, SkImage>);
+  const [d, h, o, f] = await Promise.all([dokular, resim(harita), resim(ortu), figur ? resim(figur) : null]);
+  const efekt = Skia.RuntimeEffect.Make(sahneSksl({ ...m.kod, g: 1530, y: m.boy, ton: tek, kandilEn: m.serefe[2] }))!;
+  return { kimlik, efekt, doku: d, harita: h, ortu: o, figur: f };
+}
+/** Yalnızca seçili manzara bellekte durur. Yenisi bütünüyle hazır olana kadar eskisi ekranda kalır. */
+function useManzara(kimlik: ManzaraKimligi) {
+  const [yuklu, setYuklu] = useState<Yuklu | null>(null);
+  useEffect(() => {
+    let iptal = false;
+    manzarayiYukle(kimlik).then((y) => { if (!iptal) setYuklu(y); }, hataYaz);
+    return () => { iptal = true; };
+  }, [kimlik]);
+  return yuklu;
+}
+function useOrtak() {
+  const [ortak, setOrtak] = useState<Ortak | null>(null);
+  useEffect(() => {
+    Promise.all([resim(require('../../assets/sahne/bulut_yakin.png')), resim(require('../../assets/sahne/bulut_uzak.png')), resim(require('../../assets/sahne/on.webp'))])
+      .then(([yakin, uzak, on]) => setOrtak({ yakin, uzak, on }), hataYaz);
+  }, []);
+  return ortak;
+}
 
 const onlukHex = (c: number[]) => `rgb(${c.map((v) => Math.round(v * 255)).join(',')})`;
-
-/** `derinlik`: eğim kademesi (1-4). Sahne, en uçta bile kenarı görünmeyecek kadar geniş tutulur. */
-export function sahneOlculeri(g: number, y: number, derinlik = 1) {
-  const yan = 0.030 * 1.15 * derinlik, dik = 0.030 * 0.55 * derinlik;
-  const olcek = Math.max((g * (1 + Math.max(0.08, yan / 0.48))) / DOKU_G, (y * 0.5) / DOKU_Y);
-  const ustKenar = Math.max(y - DOKU_Y * olcek + dik * g, y * 0.44);
-  // Taşan genişlik kırpılırken soldaki ağaç da cami de kadrajda kalsın
-  const solKenar = -(DOKU_G * olcek - g) * 0.52;
-  return { olcek, x: solKenar, y: ustKenar, ufukY: ustKenar + UFUK * olcek };
-}
 
 /**
  * Doğudan batıya yay: t=0 sol ufuk, t=1 sağ ufuk. Güneş ve ay aynı yolu izler.
@@ -65,6 +90,7 @@ export type CanliDegerler = {
 };
 
 type Props = {
+  manzara: ManzaraKimligi;
   durum: GokDurumu;
   /** Eğim kademesi, 1-4 */
   derinlik: number;
@@ -79,9 +105,9 @@ type Props = {
   ruzgar: number;
   bulut: Bulut;
   kuslar: boolean;
-  /** Kelebekler ve taç yapraklar */
+  /** Taç yapraklar */
   ucusan: boolean;
-  /** Yağış varken kuşlar, kelebekler ve yapraklar saklanır */
+  /** Yağış varken kuşlar ve yapraklar saklanır */
   yagisli: boolean;
   canli: CanliDegerler;
   /** Vakit yeni girdi: beyaz kuşlar havalanır */
@@ -90,31 +116,24 @@ type Props = {
   tepeY: number;
 };
 
-export const Sahne = React.memo(function Sahne({ durum, derinlik, hareket, kademe, arkada, olc, yavas, ruzgar, bulut, kuslar, ucusan, yagisli, canli, ezanda, tepeY }: Props) {
+export const Sahne = React.memo(function Sahne({ manzara, durum, derinlik, hareket, kademe, arkada, olc, yavas, ruzgar, bulut, kuslar, ucusan, yagisli, canli, ezanda, tepeY }: Props) {
   const { width: g, height: y } = useWindowDimensions();
-  const doku: Record<Doku, SkImage | null> = {
-    sabah: useImage(require('../../assets/sahne/sabah.webp')),
-    ogle: useImage(require('../../assets/sahne/ogle.webp')),
-    ikindi: useImage(require('../../assets/sahne/ikindi.webp')),
-    aksam: useImage(require('../../assets/sahne/aksam.webp')),
-    gece: useImage(require('../../assets/sahne/gece.webp')),
-  };
-  const harita = useImage(require('../../assets/sahne/harita.png'));
-  const yakin = useImage(require('../../assets/sahne/bulut_yakin.png'));
-  const uzak = useImage(require('../../assets/sahne/bulut_uzak.png'));
-
-  const ortu = useImage(require('../../assets/sahne/ortu.png'));
-  const on = useImage(require('../../assets/sahne/on.webp'));
+  const yuklu = useManzara(manzara);
+  const ortak = useOrtak();
+  // Ölçüler de ekrandaki görsele göredir; seçilen manzara açılırken eskisi yerinden oynamaz
+  const kimlik = yuklu?.kimlik ?? manzara;
+  const m = MANZARALAR[kimlik];
 
   const { yogunluk, hiz } = KADEMELER[kademe];
   const kare = useKare(canli, hareket, arkada ? Math.min(hiz, 15) : hiz, olc && !arkada, yavas);
   const oran = Math.min(1, yogunluk / PixelRatio.get());
   const cg = Math.ceil(g * oran), cy = Math.ceil(y * oran) + 1;
 
-  const olcu = useMemo(() => sahneOlculeri(g, y, derinlik), [g, y, derinlik]);
-  const cami = useMemo<[number, number]>(() => [olcu.x + SEREFE[0] * olcu.olcek, olcu.y + SEREFE[1] * olcu.olcek], [olcu]);
+  const olcu = useMemo(() => sahneOlculeri(g, y, derinlik, m), [g, y, derinlik, m]);
+  const cami = useMemo<[number, number]>(() => [olcu.x + m.serefe[0] * olcu.olcek, olcu.y + (m.serefe[1] - m.ust) * olcu.olcek], [olcu, m]);
+  const ton = useMemo(() => vakitTonu(durum), [durum]);
   const sabit = useMemo(() => ({
-    cami,
+    cami, ton0: ton[0], ton1: ton[1], ton2: ton[2],
     onRenk: ON_RENK[durum.dokuA].map((v, i) => v + (ON_RENK[durum.dokuB][i] - v) * durum.dokuKarisim),
     res: [g, y],
     olcek: olcu.olcek,
@@ -131,45 +150,48 @@ export const Sahne = React.memo(function Sahne({ durum, derinlik, hareket, kadem
     bulut: [bulut === 'yok' ? 0 : 1, bulut === 'normal' ? 1 : 0],
     ust: durum.ust, orta: durum.orta, alt: durum.alt, ufuk: durum.ufuk,
     bIsik: durum.bulutIsik, bGolge: durum.bulutGolge, gRenk: durum.gunesRenk,
-  }), [g, y, olcu, cami, durum, tepeY, ruzgar, bulut]);
+  }), [g, y, olcu, cami, ton, durum, tepeY, ruzgar, bulut]);
   const uniforms = useDerivedValue(() => ({ ...sabit, ...kare.value }), [sabit]);
 
   // Geçiş yokken tek doku yeter; ikincisi boşuna açılıp ekran kartına taşınmaz
-  const A = doku[durum.dokuKarisim > 0.995 ? durum.dokuB : durum.dokuA];
-  const B = doku[durum.dokuKarisim < 0.005 ? durum.dokuA : durum.dokuB];
-  const hazir = A && B && harita && yakin && uzak && on && ortu;
+  const tek = yuklu && !('ogle' in yuklu.doku) ? (yuklu.doku as SkImage) : null;
+  const vakit = yuklu && !tek ? (yuklu.doku as Record<Doku, SkImage>) : null;
+  const A = tek ?? vakit?.[durum.dokuKarisim > 0.995 ? durum.dokuB : durum.dokuA];
+  const B = tek ?? vakit?.[durum.dokuKarisim < 0.005 ? durum.dokuA : durum.dokuB];
+  const renk = useMemo(() => tonMatrisi(ton, (m.avluIsigi ?? 0) * durum.gece), [ton, m, durum.gece]);
+  const canlilar = { kare, m, olcu, g };
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: onlukHex(durum.orta) }]} pointerEvents="none">
-      {hazir && (
+      {yuklu && ortak && A && B && (
         // Küçük bir yüzeye çizilir, ekranı doldurması için büyütülür. Android'de opaque: yüzey doğrudan ekrana verilir, arayüzle birlikte yeniden çizilmez
         <View collapsable={false} style={{ width: cg, height: cy, transformOrigin: 'top left', transform: [{ scale: g / cg }] }}>
         <Canvas opaque={Platform.OS === 'android'} style={{ width: cg, height: cy }}>
           <Group transform={[{ scale: cg / g }]}>
-          <Fill>
-            <Shader source={efekt} uniforms={uniforms}>
-              {[A, B, harita].map((im, i) => (
+          <Fill key={kimlik}>
+            <Shader source={yuklu.efekt} uniforms={uniforms}>
+              {[A, B, yuklu.harita].map((im, i) => (
                 <ImageShader key={i} image={im} tx="clamp" ty="clamp" sampling={{ filter: 1, mipmap: 0 }} />
               ))}
-              {[yakin, uzak].map((im, i) => (
+              {[ortak.yakin, ortak.uzak].map((im, i) => (
                 <ImageShader key={i + 3} image={im} tx="repeat" ty="clamp" sampling={{ filter: 1, mipmap: 0 }} />
               ))}
-              <ImageShader image={on} tx="clamp" ty="clamp" sampling={{ filter: 1, mipmap: 0 }} />
-              <ImageShader image={ortu} tx="clamp" ty="clamp" sampling={{ filter: 1, mipmap: 0 }} />
+              <ImageShader image={ortak.on} tx="clamp" ty="clamp" sampling={{ filter: 1, mipmap: 0 }} />
+              <ImageShader image={yuklu.ortu} tx="clamp" ty="clamp" sampling={{ filter: 1, mipmap: 0 }} />
             </Shader>
           </Fill>
           {kuslar && !yagisli && durum.gece < 0.9 && <Kuslar kare={kare} g={g} ufukY={olcu.ufukY} opaklik={(1 - durum.gece) * 0.62} />}
-          {ucusan && !yagisli && durum.gece < 0.6 && (
-            <>
-              <TacYapraklar kare={kare} g={g} y={y} opaklik={(1 - durum.gece) * 0.72} />
-              <Kelebekler kare={kare} g={g} y={y} opaklik={1 - durum.gece / 0.6} />
-            </>
-          )}
+          {yuklu.figur && !(m.balon && yagisli) && <Figurler key={`f-${kimlik}`} {...canlilar} kimlik={kimlik} figur={yuklu.figur} renk={renk} gece={durum.gece} />}
+          {m.fiskiye && <Fiskiyeler {...canlilar} gece={durum.gece} />}
+          {kuslar && m.kuslar && !yagisli && durum.gece < 0.95 && <KusTurlari {...canlilar} gece={durum.gece} />}
+          {ucusan && m.yaprak && !yagisli && durum.gece < 0.6 && <TacYapraklar kare={kare} g={g} y={y} opaklik={(1 - durum.gece) * 0.72} />}
           {ezanda && <Guvercinler kare={kare} cami={cami} g={g} gece={durum.gece} />}
           </Group>
         </Canvas>
         </View>
       )}
+      {/* manzara değişirken gök renginde kısa bir perde: yenisi birden belirmez */}
+      {kimlik !== manzara && <Animated.View exiting={FadeOut.duration(700)} style={[StyleSheet.absoluteFill, { backgroundColor: onlukHex(durum.orta), opacity: 0.55 }]} />}
     </View>
   );
 });

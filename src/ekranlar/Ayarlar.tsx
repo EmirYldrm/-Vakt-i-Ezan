@@ -1,20 +1,36 @@
-import React, { useState } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import Constants from 'expo-constants';
+import React, { useEffect, useState } from 'react';
+import { AppState, Platform, Pressable, ScrollView, View } from 'react-native';
 import { OkIkon } from '../bilesenler/ikonlar';
 import { Panel } from '../bilesenler/Panel';
 import { Anahtar, Cam, Satir, Secenekler, Yazi } from '../bilesenler/temel';
-import { ayarla, useAyarlar } from '../hizmet/ayarlar';
-import { bildirimIzni } from '../hizmet/bildirim';
+import { ayarla, ayarlariOku, useAyarlar } from '../hizmet/ayarlar';
+import type { YasalTur } from '../bilesenler/YasalPaneli';
+import { bildirimIzni, bildirimleriKur, tamVakitIste, tamVakitIzni } from '../hizmet/bildirim';
 import type { Hava } from '../hizmet/havaCevir';
+import { widgetGuncelle } from '../hizmet/widget';
 import { useTema } from '../tema';
 import { VAKIT_ADI } from '../vakit/durum';
 import { VAKITLER, YONTEMLER, type VakitAdi, type YontemAdi } from '../vakit/hesap';
 
-export function AyarlarEkrani({ konumAc, onizle, manzaraAc, duzenle, ezanIzle, hava }: Record<'konumAc' | 'onizle' | 'manzaraAc' | 'duzenle' | 'ezanIzle', () => void> & { hava: Hava | null }) {
+export function AyarlarEkrani({ konumAc, onizle, manzaraAc, duzenle, ezanIzle, hava, yasal }: Record<'konumAc' | 'onizle' | 'manzaraAc' | 'duzenle' | 'ezanIzle', () => void> & { hava: Hava | null; yasal: (t: YasalTur) => void }) {
   const t = useTema();
   const a = useAyarlar();
   const [panel, setPanel] = useState<'yontem' | 'duzeltme' | null>(null);
   const [uyari, setUyari] = useState('');
+  // Android'de tam dakikasında çalışmak ayrı bir izindir ve telefon ayarlarından değiştirilebilir
+  const [tam, setTam] = useState(true);
+  useEffect(() => {
+    const bak = () => { tamVakitIzni().then(setTam); };
+    bak();
+    const s = AppState.addEventListener('change', (d) => { if (d === 'active') bak(); });
+    return () => s.remove();
+  }, []);
+  const tamIste = async () => {
+    const v = await tamVakitIste();
+    setTam(v);
+    if (v) { bildirimleriKur(ayarlariOku()); widgetGuncelle(ayarlariOku()); }
+  };
   const duzeltilen = VAKITLER.filter((v) => a.duzeltme[v]).map((v) => `${VAKIT_ADI[v]} ${a.duzeltme[v]! > 0 ? '+' : ''}${a.duzeltme[v]}`);
 
   const bildirimSec = async (v: VakitAdi, ac: boolean) => {
@@ -67,7 +83,7 @@ export function AyarlarEkrani({ konumAc, onizle, manzaraAc, duzenle, ezanIzle, h
           <Yazi k="orta">Manzaradaki hava</Yazi>
           <Secenekler liste={[{ d: 'yok', ad: 'Sakin' }, { d: 'gercek', ad: 'Gerçek' }, { d: 'yagmur', ad: 'Yağmur' }, { d: 'kar', ad: 'Kar' }, { d: 'sis', ad: 'Sis' }]} deger={a.havaSahne} sec={(havaSahne) => ayarla({ havaSahne })} />
           <Yazi boy={13} renk={t.soluk} style={{ lineHeight: 18 }}>
-            {a.havaSahne === 'gercek' && !a.hava ? 'Gerçek hava için yukarıdaki anahtarı aç. ' : ''}Hava için yaklaşık konumun (10 km) Open-Meteo’ya gönderilir. Kapatırsan hiçbir şey gönderilmez. Hava verisi: Open-Meteo.com, CC BY 4.0
+            {a.havaSahne === 'gercek' && !a.hava ? 'Gerçek hava için yukarıdaki anahtarı aç. ' : ''}En yakın büyük şehrin tahmini gösterilir. Sunucumuza yalnızca o şehrin adı gider, konumun telefonunda kalır. Kapatırsan hiçbir şey gönderilmez. Hava verisi: MET Norway, CC BY 4.0
           </Yazi>
         </View>
       </Bolum>
@@ -84,12 +100,20 @@ export function AyarlarEkrani({ konumAc, onizle, manzaraAc, duzenle, ezanIzle, h
       </Bolum>
 
       <Bolum ad="Bildirimler">
+        {!tam && <Satir baslik="Tam vaktinde çalışsın" alt="Android bunun için ayrıca izin ister. İzin vermezsen bildirimler ve widget birkaç dakika gecikebilir." onPress={tamIste} sag={ok} />}
         {uyari ? <Yazi boy={13.5} renk={t.vurgu} style={{ paddingHorizontal: 18, paddingBottom: 8, lineHeight: 19 }}>{uyari}</Yazi> : null}
         {VAKITLER.map((v) => <Satir key={v} baslik={VAKIT_ADI[v]} sag={<Anahtar etiket={`${VAKIT_ADI[v]} bildirimi`} deger={!!a.bildirim[v]} degis={(x) => bildirimSec(v, x)} />} />)}
         <View style={{ padding: 18, paddingTop: 12, gap: 10 }}>
           <Yazi k="orta">Ne zaman haber verilsin?</Yazi>
           <Secenekler liste={[{ d: 0, ad: 'Vaktinde' }, { d: 10, ad: '10 dk önce' }, { d: 30, ad: '30 dk önce' }]} deger={a.bildirimOnce} sec={(d) => ayarla({ bildirimOnce: d })} />
         </View>
+      </Bolum>
+
+      <Bolum ad="Hakkında">
+        <Satir baslik="Tanıtımı yeniden izle" alt="Ekranları kısaca gezdirir" onPress={() => ayarla({ gezgin: false })} sag={ok} />
+        <Satir baslik="Gizlilik Politikası" onPress={() => yasal('gizlilik')} sag={ok} />
+        <Satir baslik="KVKK Aydınlatma Metni" onPress={() => yasal('aydinlatma')} sag={ok} />
+        <Satir son baslik="Sürüm" sag={<Yazi renk={t.soluk}>{Constants.expoConfig?.version ?? ''}</Yazi>} />
       </Bolum>
 
       <Panel acik={panel === 'yontem'} kapat={() => setPanel(null)} baslik="Hesaplama yöntemi">

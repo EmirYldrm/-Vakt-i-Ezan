@@ -49,3 +49,12 @@ yarn-error.*
 /public/
 /apklar/
 __pycache__/
+
+# ücretli olacak arka planların asılları; depo herkese açık olduğu için gönderilmez
+/ARKAPLANLAR/
+
+# hava sunucusu ve mağaza belgeleri uygulamaya girmez
+/sunucu/
+/magaza/
+.dev.vars*
+.wrangler/

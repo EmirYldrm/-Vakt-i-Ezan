@@ -1,68 +1,65 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Konum } from '../vakit/hesap';
-import { havaAdresi, havaCevir, type Hava } from './havaCevir';
+import { BAYAT, enYakinSehir, havaAdresi, simdikiHava, TAZE, tahminDenetle, type Hava, type Tahmin } from './havaCevir';
+import { HAVA_SUNUCUSU } from './sunucu';
 
-const ANAHTAR = 'hava.v1';
+const ANAHTAR = 'hava.v2';
 const DAKIKA = 60_000;
-/** Bu kadar eski ölçüm yenilenir / artık gösterilmez */
-const TAZE = 30 * DAKIKA;
-const GECERLI = 3 * 60 * DAKIKA;
-
-type Kayit = { adres: string; hava: Hava };
 
 /**
- * Bulunulan yerin şu anki havası (Open-Meteo; anahtar gerektirmez). İnternet yoksa son ölçüm üç saat kadar gösterilir,
- * sonra sessizce kaybolur; vakitler bundan hiç etkilenmez.
+ * En yakın listedeki şehrin havası. Sunucuya yalnızca şehrin adı gider; konum telefonda kalır.
+ * Gelen tahmin 24 saat saklanır ve internetsizken de saat saat ilerler. Vakitler bundan hiç etkilenmez.
  */
-export function useHava(acik: boolean, aktif: boolean, { enlem, boylam }: Konum): Hava | null {
-  const [kayit, setKayit] = useState<Kayit | null>(null);
-  const adres = havaAdresi(enlem, boylam);
+export function useHava(acik: boolean, aktif: boolean, { enlem, boylam }: Konum, simdi: number): Hava | null {
+  const [tahmin, setTahmin] = useState<Tahmin | null>(null);
+  const sehir = useMemo(() => enYakinSehir({ enlem, boylam }), [enlem, boylam]);
 
   useEffect(() => {
-    if (!acik || !aktif) return;                          // arka planda internete çıkılmaz
+    if (!acik || !aktif || !sehir || !HAVA_SUNUCUSU) return;   // arka planda internete çıkılmaz
     let bitti = false;
-    let son: Kayit | null = null;
+    let son: Tahmin | null = null;
+    let hata = 0;
     let z: ReturnType<typeof setTimeout> | undefined;
     let iptal: AbortController | undefined;
-    const yaz = (k: Kayit | null) => { son = k; if (!bitti) setKayit(k); };
+    const yaz = (k: Tahmin | null) => { son = k; if (!bitti) setTahmin(k); };
 
     const bak = async () => {
-      const yas = son ? Date.now() - son.hava.an : Infinity;
-      let bekle = TAZE - yas;
-      if (bekle <= 0) {
-        bekle = 5 * DAKIKA;                               // alınamazsa beş dakika sonra yeniden denenir
+      let bekle = son ? son.alindi + TAZE - Date.now() : 0;
+      if (bekle <= 0 || bekle > TAZE) {
         iptal = new AbortController();
         const sure = setTimeout(() => iptal?.abort(), 12_000);
+        let yeni: Tahmin | null = null;
         try {
-          const y = await fetch(adres, { signal: iptal.signal });
-          const hava = y.ok ? havaCevir(await y.json(), Date.now()) : null;
-          if (bitti) return;
-          if (hava) {
-            const k = { adres, hava };
-            yaz(k);
-            bekle = TAZE;
-            AsyncStorage.setItem(ANAHTAR, JSON.stringify(k)).catch(() => {});
-          }
-        } catch { /* çevrimdışı */ } finally { clearTimeout(sure); }
+          const y = await fetch(havaAdresi(HAVA_SUNUCUSU, sehir), { signal: iptal.signal, credentials: 'omit' });
+          const metin = y.ok ? await y.text() : '';
+          if (metin && metin.length < 20_000) yeni = tahminDenetle(JSON.parse(metin), sehir, Date.now());
+        } catch { /* çevrimdışı ya da bozuk cevap */ } finally { clearTimeout(sure); }
         if (bitti) return;
-        if (son && Date.now() - son.hava.an > GECERLI) yaz(null);
+        if (yeni) {
+          yaz(yeni); hata = 0; bekle = TAZE;
+          AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
+        } else {
+          // Sunucu zorlanıyorsa üstüne gidilmez: 5, 10, 20, 40, 60 dakika
+          bekle = Math.min(60, 5 * 2 ** hata++) * DAKIKA;
+        }
       }
       z = setTimeout(bak, Math.max(DAKIKA, bekle));
     };
 
     (async () => {
       try {
-        const k = JSON.parse((await AsyncStorage.getItem(ANAHTAR)) ?? 'null') as Kayit | null;
-        const yas = k && Number.isFinite(k.hava?.sicaklik) && k.hava.sahne && k.hava.ad ? Date.now() - k.hava.an : Infinity;
-        // Geçerli kayıt yoksa bellekteki bayat ölçüm de silinir (uygulama uzun süre sonra çevrimdışı açılmış olabilir)
-        yaz(k?.adres === adres && yas >= 0 && yas < GECERLI ? k : null);
+        const k = JSON.parse((await AsyncStorage.getItem(ANAHTAR)) ?? 'null') as Tahmin | null;
+        const t = k?.sehir === sehir ? tahminDenetle({ v: 1, s: k.s }, sehir, k.alindi) : null;
+        const yas = Date.now() - (t?.alindi ?? 0);
+        yaz(t && yas >= 0 && yas < BAYAT ? t : null);
       } catch { yaz(null); }
       if (!bitti) bak();
     })();
     return () => { bitti = true; clearTimeout(z); iptal?.abort(); };
-  }, [acik, aktif, adres]);
+  }, [acik, aktif, sehir]);
 
+  const onDakika = Math.floor(simdi / (10 * DAKIKA)) * 10 * DAKIKA;
   // Şehir değişince eski şehrin havası bir an bile görünmesin
-  return acik && kayit?.adres === adres ? kayit.hava : null;
+  return useMemo(() => (acik && tahmin && tahmin.sehir === sehir ? simdikiHava(tahmin, onDakika) : null), [acik, tahmin, sehir, onDakika]);
 }

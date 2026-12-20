@@ -3,7 +3,34 @@
  * gökyüzü → yıldızlar → ay → güneş → bulutlar → manzara (rüzgârla salınır) → pus, ışıklar → ön bitkiler → uçuşan tozlar.
  * Telefon eğilince her katman uzaklığına göre kayar (par).
  */
-export const SAHNE_SKSL = `
+export type SahneKod = {
+  /** Manzara dokusunun ölçüsü; haritalar bunun yarısıdır */
+  g: number; y: number;
+  /** Bulut gölgesinin başladığı ve tam düştüğü yükseklik */
+  golge: [number, number];
+  /** Eğilen çimenin ışığı yansıttığı çayır bandı */
+  cayir?: [number, number];
+  /** Asılı ince pus: yükseklik, kalınlık, yoğunluk */
+  pus?: [number, number, number];
+  /** Bacalar: x, y, dumanın boyu */
+  duman: [number, number, number][];
+  /** Su: genlik, akış x, akış y (doku pikseli/sn), parıltı, gök yansıması; suyun uzak kıyısı ve öne kadar boyu */
+  su?: { dalga: number; akis: [number, number]; parilti: number; gok: number; ust: number; boy: number };
+  /** Yağmur halkaları bu yükseklikten aşağıda görünür */
+  yer: number;
+  /** En öndeki çim ve çiçekler */
+  onBitki: boolean;
+  /** Polen ve ateş böcekleri */
+  bocek: boolean;
+  /** Şerefe kandillerinin yarı genişliği */
+  kandilEn: number;
+  /** Renkler vakte göre burada dönüştürülür; hazır vakit dokuları olan manzarada gerekmez */
+  ton: boolean;
+};
+const s = (x: number) => (Number.isInteger(x) ? `${x}.0` : String(x));
+
+/** Her manzaranın kendi gölgelendiricisi üretilir: onda bulunmayan öğelerin hesabı koda hiç girmez */
+export const sahneSksl = (a: SahneKod) => `
 uniform shader dokuA;
 uniform shader dokuB;
 uniform shader harita;     // R: rüzgârda salınma, G: gece ışıkları, B: yakınlık
@@ -35,6 +62,7 @@ uniform float2 bulut;      // uzak ve yakın bulut katmanının görünürlüğ�
 uniform float4 hava;       // kapalılık, yağmur, kar, sis (0..1)
 uniform float2 havaEk;     // fırtına, bulut miktarı
 uniform float3 ust; uniform float3 orta; uniform float3 alt; uniform float3 ufuk;
+uniform float3 ton0; uniform float3 ton1; uniform float3 ton2;   // vakit renk dönüşümünün satırları
 uniform float3 bIsik; uniform float3 bGolge; uniform float3 gRenk;
 
 float hash(float2 p){
@@ -119,22 +147,30 @@ half4 main(float2 p){
 
   // ---- derinlik: yakın yerler çok, uzak tepeler az kayar. Yakınlık haritası birkaç adımda izlenir
   // Manzaranın hiç uzanamayacağı gök pikselleri bu bölümün tamamını atlar
-  float2 q=q0; float3 h=float3(0.0); float yakin=0.0, es=0.0; float2 hv=float2(0.0); half4 man=half4(0.0);
+  float2 q=q0; float3 h=float3(0.0); float yakin=0.0, es=0.0; float2 hv=float2(0.0); half4 man=half4(0.0); float su=0.0, dal1=0.0, dal2=0.0;
   float2 pg=p+kayma*0.22;               // gök cisimleri hafifçe ters yönde kalır
   if(p.y>kaydir.y-abs(kayma.y)-24.0*olcek){
-  for(int i=0;i<3;i++) q=q0-kayma*harita.eval(clamp(q,float2(1.0),float2(1528.0,1472.0))*0.5).b/olcek;
+  for(int i=0;i<3;i++) q=q0-kayma*harita.eval(clamp(q,float2(1.0),float2(${s(a.g - 2)},${s(a.y - 2)}))*0.5).b/olcek;
 
   // ---- rüzgâr: çayırda gezinen yumuşak esintiler, her bitki kendi ritminde yaylanır
-  h=harita.eval(clamp(q,float2(1.0),float2(1528.0,1472.0))*0.5).rgb;
+  h=harita.eval(clamp(q,float2(1.0),float2(${s(a.g - 2)},${s(a.y - 2)}))*0.5).rgb;
   yakin=h.b;
   es=esinti(q);
   float faz=gurultu(q*0.0055+4.0)*7.0;
   float yay=sin(t*1.75+faz)*0.62+sin(t*2.9+faz*1.7)*0.26;
   float titre=sin(t*4.6+gurultu(q*0.045)*9.0);
   float egil=(es*1.6-0.35)*(9.0+12.0*yakin)+yay*(5.0+8.0*yakin)*(0.55+es)+titre*1.6*(0.3+es);
-  if(hava.z+hava.w>0.01) hv=ortu.eval(clamp(q,float2(1.0),float2(1528.0,1472.0))*0.5).rg;
+  ${a.su ? `float3 hu=ortu.eval(clamp(q,float2(1.0),float2(${s(a.g - 2)},${s(a.y - 2)}))*0.5).rgb; hv=hu.rg; su=hu.b;`
+    : `if(hava.z+hava.w>0.01) hv=ortu.eval(clamp(q,float2(1.0),float2(${s(a.g - 2)},${s(a.y - 2)}))*0.5).rg;`}
   float2 sal=float2(egil,abs(egil)*0.16+titre*0.5*es)*h.r*ruzgar;
-  float2 qs=clamp(q-sal,float2(1.0),float2(1528.5,1472.5));
+  ${a.su ? `if(su>0.01){                            // su: yakında iri, uzakta sık dalgacıklar; akan suda desen akıntıyla gider
+    float u=${a.su.akis[1] ? '0.7' : `0.30+0.90*clamp((q.y-${s(a.su.ust)})/${s(a.su.boy)},0.0,1.0)`};
+    // uzaklaştıkça sıklaşan yatay desen: yatay ölçek sabit kalır ki dalgalar çaprazlamasın
+    float2 w=${a.su.akis[1] ? `(q-float2(${s(a.su.akis[0])},${s(a.su.akis[1])})*t)*0.058` : `float2(q.x*0.019,log(u)*${s(Math.round(a.su.boy * 0.05))})`};
+    dal1=gurultu(w+float2(t*0.30,-t*0.42)); dal2=gurultu(w*2.07+float2(-t*0.46,t*0.55)+11.0);
+    sal-=float2(dal1+dal2-1.0,(dal2-dal1)*0.45)*${s(a.su.dalga)}*u*su*(0.75+0.25*ruzgar);
+  }` : ''}
+  float2 qs=clamp(q-sal,float2(1.0),float2(${s(a.g - 1.5)},${s(a.y - 1.5)}));
   if(q.y>=1.0){
     if(karisim<0.995) man=dokuA.eval(qs);
     if(karisim>0.005) man=mix(man,dokuB.eval(qs),karisim<0.995 ? karisim : 1.0);
@@ -261,11 +297,12 @@ half4 main(float2 p){
   if(man.a>0.001){
     float3 m=man.rgb/max(man.a,0.001);
     float gunduz=1.0-gece;
+    ${a.ton ? 'm=clamp(float3(dot(ton0,m),dot(ton1,m),dot(ton2,m)),0.0,1.0);' : ''}
     // çayırda süzülen bulut gölgeleri
     float gl=gurultu(float2(q.x*0.0021+t*0.018,q.y*0.0048+t*0.004));
-    m*=1.0-0.20*smoothstep(0.5,0.78,gl)*gunduz*acik*smoothstep(200.0,420.0,q.y);
+    m*=1.0-0.20*smoothstep(0.5,0.78,gl)*gunduz*acik*smoothstep(${s(a.golge[0])},${s(a.golge[1])},q.y);
     // eğilen çimen ışığı biraz daha fazla yansıtır
-    float cim=smoothstep(560.0,760.0,q.y)*(1.0-h.r*0.4);
+    ${a.cayir ? `float cim=smoothstep(${s(a.cayir[0])},${s(a.cayir[1])},q.y)*(1.0-h.r*0.4);` : 'float cim=h.r*0.8;'}
     m*=1.0+0.15*(es-0.4)*cim*ruzgar*(0.35+0.65*gunduz);
     if(kap>0.01){                          // kapalı havada ışık yumuşar, renkler dinlenir
       float l=dot(m,float3(0.30,0.55,0.15));
@@ -282,21 +319,33 @@ half4 main(float2 p){
     m+=gRenk*alc*0.16*exp(-gx*2.2)*(1.0-yakin*0.75);
     float axx=abs(p.x-ay.x)/gen;
     m+=float3(0.10,0.14,0.22)*gece*0.35*exp(-axx*2.0)*smoothstep(0.04,-0.1,(ay.y-ufukY)/gen);
-    // vadide asılı ince pus
+    ${a.su ? `if(su>0.01){                          // su göğün rengini alır; güneşin ve ayın altında dalga sırtları parlar
+      float l=dot(m,float3(0.30,0.55,0.15));
+      m=mix(m,mix(mix(orta,ufuk,0.35),ust,0.35)*(0.42+0.95*l),su*${s(a.su.gok)});
+      float sirt=smoothstep(0.50,0.82,dal1*0.55+dal2*0.45+0.10*(l-0.5));
+      float gs=exp(-pow((p.x-gunes.x)/gen,2.0)*16.0)*smoothstep(0.10,-0.10,(gunes.y-ufukY)/gen)*acik;
+      float as=exp(-pow((p.x-ay.x)/gen,2.0)*26.0)*smoothstep(0.02,-0.08,(ay.y-ufukY)/gen)*gece*acik;
+      m+=(gRenk*gs*(0.15+0.60*alc)*gunduz+float3(0.55,0.64,0.80)*as*0.65+mix(ufuk,float3(1.0),0.4)*0.10*(1.0-0.7*gece))*sirt*su*${s(a.su.parilti)};
+    }` : ''}
+    ${a.pus ? `// vadide asılı ince pus
     float ps=gurultu(float2(q.x*0.004-t*0.02,q.y*0.016))*0.6+gurultu(float2(q.x*0.009+t*0.015,q.y*0.03))*0.4;
-    float vadi=exp(-pow((q.y-330.0)/105.0,2.0));
-    m=mix(m,mix(ufuk,alt,0.4),vadi*smoothstep(0.34,0.85,ps)*(0.10+0.24*alc+0.10*gece));
+    float vadi=exp(-pow((q.y-${s(a.pus[0])})/${s(a.pus[1])},2.0));
+    m=mix(m,mix(ufuk,alt,0.4),vadi*smoothstep(0.34,0.85,ps)*(0.10+0.24*alc+0.10*gece)*${s(a.pus[2])});` : ''}
     // pencere ve kandil ışığı
     float alev=0.90+0.10*sin(t*2.1+floor(q.x*0.03)*1.7)*sin(t*1.3+floor(q.y*0.05));
-    m+=float3(1.0,0.66,0.26)*h.g*max(gece,kandil*0.75)*0.55*alev;
-    // köy evinin bacasından tüten ince duman
-    float2 dm=float2(q.x-424.0,332.0-q.y);
+${a.ton ? `// zayıf ışık yüzeyin kendi rengini açar (siyah siyah kalır), kuvvetli ışık kaynağın kendisidir
+    float isi=h.g*max(gece,kandil*0.75)*alev;
+    m+=mix(m*float3(4.6,3.1,1.5),float3(0.95,0.63,0.25),smoothstep(0.30,0.80,h.g))*isi;`
+    : 'm+=float3(1.0,0.66,0.26)*h.g*max(gece,kandil*0.75)*0.55*alev;'}
+    // bacalardan tüten ince duman
+    ${a.duman.map(([x, y, b]) => { const k = b / 170; return `{
+    float2 dm=float2(q.x-${s(x)},${s(y)}-q.y)/${s(k)};
     if(dm.y>0.0&&dm.y<170.0&&abs(dm.x-30.0)<90.0){
       float yk=dm.y/170.0;
-      float ek=dm.x-dm.y*0.20-(gurultu(float2(dm.y*0.022-t*0.35,5.0))-0.5)*44.0*yk;
+      float ek=dm.x-dm.y*0.20-(gurultu(float2(dm.y*0.022-t*0.35,5.0+${s(x)}))-0.5)*44.0*yk;
       float dn=exp(-pow(ek/(3.0+17.0*yk),2.0))*(1.0-yk)*smoothstep(0.0,0.06,yk)*(0.5+0.7*gurultu(float2(dm.x*0.05,dm.y*0.04-t*0.8)));
       m=mix(m,mix(ufuk,float3(0.93),0.5*gunduz),dn*(0.30+0.30*alc)*(1.0-0.45*gece));
-    }
+    }}`; }).join('\n    ')}
     col=mix(col,m,man.a);
   }
 
@@ -312,12 +361,12 @@ half4 main(float2 p){
 
   // ---- ezan vakti: şerefede sırayla yanan kandiller ve camiden yayılan ışık halesi
   if(kandil>0.003){
-    float b=gen/390.0; float2 c=p-cami-kayma*0.36;
+    float b=gen/390.0; float2 c=p-cami-kayma*${s(a.ton ? 0.30 : 0.36)};
     if(abs(c.x)<70.0*b&&abs(c.y)<60.0*b){
       for(int i=0;i<7;i++){
         float fi=float(i); float u=fi/3.0-1.0;
         float yan=smoothstep(fi*0.62+0.4,fi*0.62+0.95,ezan)*kandil;
-        float2 d=c-float2(u*28.0,3.5*(1.0-u*u))*olcek;
+        float2 d=c-float2(u*${s(a.kandilEn)},${s(a.kandilEn / 8)}*(1.0-u*u))*olcek;
         float r=length(d)/b; float n=0.92+0.08*sin(t*2.3+fi*1.9);
         float parla=exp(-pow((ezan-fi*0.62-0.95)*1.6,2.0));      // tutuşurken bir an daha parlak
         col+=(float3(1.0,0.95,0.80)*exp(-r*r*0.75)*1.1+float3(1.0,0.66,0.28)*(exp(-r*0.42)*0.30+exp(-r*0.12)*(0.05+0.05*gece)))*yan*n*(1.0+parla*1.2);
@@ -332,7 +381,7 @@ half4 main(float2 p){
     }
   }
 
-  // ---- en öndeki çim ve çiçekler; eğince çayırdan da çok kayar
+  ${a.onBitki ? `  // ---- en öndeki çim ve çiçekler; eğince çayırdan da çok kayar
   if(p.y>res.y-min(res.x*1.08/1600.0,0.5)*470.0){
     for(int i=0;i<2;i++){
       float fi=float(i);
@@ -342,10 +391,10 @@ half4 main(float2 p){
       r+=gRenk*alc*0.10*b.a*exp(-abs(p.x-gunes.x)/gen*2.2);
       col=col*(1.0-b.a)+r;
     }
-  }
+  }` : ''}
 
-  // ---- havada uçuşanlar: gündüz polen, gece ateş böcekleri
   float yagis=max(hava.y,hava.z);
+  ${a.bocek ? `  // ---- havada uçuşanlar: gündüz polen, gece ateş böcekleri
   if(p.y>ufukY*0.98&&yagis<0.5){
     float bc=gen/5.2; float2 g=p/bc; float2 id=floor(g);
     for(int i=0;i<2;i++){
@@ -359,14 +408,14 @@ half4 main(float2 p){
         col+=(float3(1.0,0.90,0.42)*bocek+float3(1.0,0.97,0.84)*polen)*(1.0-2.0*yagis);
       }
     }
-  }
+  }` : ''}
 
   // ---- yağmur: uzakta ince ve sık, yakında seyrek; toprağa değen damlalar küçük halkalar bırakır
   if(hava.y>0.01){
     float yo=0.25+0.60*hava.y;
     float d=damla(p,11.0,5.2,yo)*0.42+damla(p+31.0,19.0,4.2,yo*0.85)*0.62+damla(p+77.0,37.0,3.1,yo*0.55)*0.80;
     col=mix(col,mix(float3(0.86,0.91,0.97),float3(0.46,0.56,0.74),gece),clamp(d*0.46,0.0,0.6)*smoothstep(0.0,0.25,hava.y));
-    if(q.y>640.0){
+    if(q.y>${s(a.yer)}){
       float2 c=p/float2(27.0,17.0); float2 id=floor(c); float hz=t*1.5+hash(id)*7.0; float2 k=id+floor(hz)*3.1;
       if(hash(k)<0.30+0.55*hava.y){
         float a=fract(hz); float r=length((fract(c)-0.3-0.4*float2(hash(k+2.0),hash(k+5.0)))*float2(27.0,30.0));

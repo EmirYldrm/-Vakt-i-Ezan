@@ -16,6 +16,17 @@ export async function bildirimIzni() {
   return v.granted || (await N.requestPermissionsAsync()).granted;
 }
 
+/** Android 12+: alarmların dakikasında çalması kullanıcının iznine bağlıdır. Diğer platformlarda hep true */
+export async function tamVakitIzni() {
+  if (Platform.OS !== 'android') return true;
+  try { return (await (await modul()).getExactAlarmPermissionsAsync()).granted; } catch { return true; }
+}
+/** Telefonun izin ekranını açar; dönünce sonucu verir */
+export async function tamVakitIste() {
+  if (Platform.OS !== 'android') return true;
+  try { return (await (await modul()).requestExactAlarmPermissionsAsync()).granted; } catch { return false; }
+}
+
 let sira: Promise<void> = Promise.resolve();
 /** Yaklaşan vakitleri yeniden kurar. iOS en fazla 64 bekleyen bildirime izin verdiği için 60'la sınırlı. */
 export function bildirimleriKur(a: Ayarlar) {

@@ -14,16 +14,19 @@ import { GestureDetector, GestureHandlerRootView, useLongPressGesture, usePanGes
 import Animated, { Easing, SlideInDown, SlideOutDown, FadeIn, FadeOut, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AyarIkon, EvIkon, PusulaIkon, TesbihIkon } from './bilesenler/ikonlar';
+import { AyarIkon, EvIkon, ManzaraIkon, PusulaIkon, TesbihIkon } from './bilesenler/ikonlar';
+import { Gezgin, useHedef } from './bilesenler/Gezgin';
 import { GorunumPaneli } from './bilesenler/GorunumPaneli';
 import { SehirPaneli } from './bilesenler/SehirPaneli';
 import { Cam, Dugme, GOLGE, Yazi } from './bilesenler/temel';
+import { YasalPaneli, type YasalTur } from './bilesenler/YasalPaneli';
 import { AnaSayfa, BASLIK_YUKSEKLIGI, GOK_BOSLUGU } from './ekranlar/AnaSayfa';
 import { AyarlarEkrani } from './ekranlar/Ayarlar';
 import { Dualar } from './ekranlar/Dualar';
 import { GunuIzle } from './ekranlar/GunuIzle';
 import { Kible } from './ekranlar/Kible';
 import { Manzara } from './ekranlar/Manzara';
+import { Manzaralar } from './ekranlar/Manzaralar';
 import { ayarla, ayarlariOku, ayarlariYukle, useAyarlar } from './hizmet/ayarlar';
 import { bildirimleriKur } from './hizmet/bildirim';
 import { DogaSesi } from './hizmet/DogaSesi';
@@ -35,6 +38,7 @@ import { widgetGuncelle } from './hizmet/widget';
 import { gokDurumu } from './sahne/gokyuzu';
 import { Egim } from './sahne/Egim';
 import { KADEMELER, kademeBul } from './sahne/kalite';
+import { MANZARA_KIMLIKLERI } from './sahne/manzaralar';
 import { Sahne } from './sahne/Sahne';
 import { ACIK, EN_GENIS, KOYU, OGLE, TemaBaglami, USTYAZI, useTema } from './tema';
 import { VAKIT_ADI, vakitDurumu } from './vakit/durum';
@@ -43,7 +47,7 @@ import type { VakitAdi } from './vakit/hesap';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const SEKMELER = [
   { k: 'ana', ad: 'Ana Sayfa', I: EvIkon }, { k: 'kible', ad: 'Kıble', I: PusulaIkon },
-  { k: 'dualar', ad: 'Dualar', I: TesbihIkon }, { k: 'ayarlar', ad: 'Ayarlar', I: AyarIkon },
+  { k: 'manzaralar', ad: 'Manzaralar', I: ManzaraIkon }, { k: 'dualar', ad: 'Dualar', I: TesbihIkon }, { k: 'ayarlar', ad: 'Ayarlar', I: AyarIkon },
 ] as const;
 type Sekme = (typeof SEKMELER)[number]['k'];
 
@@ -68,10 +72,11 @@ export default function Uygulama() {
   );
 }
 
-/** Yalnızca geliştirirken, web önizlemesinde: ?an=2026-12-13T20:00+03:00 saati sabitler, &centik=1 çentikli telefon boşluğu ekler */
+/** Yalnızca geliştirirken, web önizlemesinde: ?an=2026-12-13T20:00+03:00 saati sabitler, &centik=1 çentikli telefon boşluğu ekler, &manzara=ortakoy arka planı seçer */
 const SORGU = __DEV__ && Platform.OS === 'web' ? new URLSearchParams(window.location.search) : null;
 const SABIT_AN = SORGU?.get('an');
 const CENTIK = SORGU?.has('centik');
+const SORGU_MANZARA = MANZARA_KIMLIKLERI.find((k) => k === SORGU?.get('manzara'));
 const suAn = () => (SABIT_AN ? new Date(SABIT_AN) : new Date());
 
 /** Her `adim` ms'nin başında yenilenen saat; uygulama öne gelince hemen güncellenir. Vakitler dakika başında girdiği için adım onları geciktirmez */
@@ -110,6 +115,9 @@ function Icerik() {
   const [izle, setIzle] = useState<Date | null>(null);
   const [manzara, setManzara] = useState(false);
   const [duzenle, setDuzenle] = useState(false);
+  const [yasal, setYasal] = useState<YasalTur | null>(null);
+  const gezgin = a.kurulum && !a.gezgin && !sehir;
+  const gezginBitir = () => { ayarla({ gezgin: true }); setSekme('ana'); };
   // Saniye yalnızca ana ekranda yazılıyken gerekir; diğer ekranlar saniyede bir boşuna yenilenmez
   const simdi = useSimdi(sekme === 'ana' && !manzara && a.gorunum.saniye ? 1000 : 5000);
   const an = izle ?? simdi;
@@ -134,6 +142,7 @@ function Icerik() {
 
   useEffect(() => {
     const s = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (gezgin) { gezginBitir(); return true; }
       if (manzara) { setManzara(false); return true; }
       if (duzenle) { setDuzenle(false); return true; }
       if (izle) { setIzle(null); return true; }
@@ -141,7 +150,7 @@ function Icerik() {
       return false;
     });
     return () => s.remove();
-  }, [izle, sekme, manzara, duzenle]);
+  }, [izle, sekme, manzara, duzenle, gezgin]);
 
   // Derinlik kayması: telefonun eğimi + manzara modunda parmakla sürükleme
   const aktif = useAktif();
@@ -157,7 +166,7 @@ function Icerik() {
   }, [egimAcik, derinlik, kat]);
 
   // Hava: gerçek ölçüm ya da elle seçilen; sahne yeni havaya birkaç saniyede yumuşakça geçer
-  const hava = useHava(a.hava && a.kurulum, aktif, a.konum);
+  const hava = useHava(a.hava && a.kurulum, aktif, a.konum, simdi.getTime());
   const gercekHava = a.havaSahne === 'gercek' && !izle ? hava : null;
   const hs = izle || a.havaSahne === 'yok' ? SAKIN : a.havaSahne === 'gercek' ? (hava?.sahne ?? SAKIN) : SECILEN[a.havaSahne];
   const havaDeger = useSharedValue<[number, number, number, number]>([0, 0, 0, 0]);
@@ -201,7 +210,7 @@ function Icerik() {
     setSekme('ana'); setManzara(true);
     if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
   };
-  const hareketAcik = a.kurulum && sekme === 'ana' && !izle && !duzenle && !sehir;
+  const hareketAcik = a.kurulum && sekme === 'ana' && !izle && !duzenle && !sehir && !gezgin;
   const uzunBas = useLongPressGesture({ minDuration: 550, enabled: hareketAcik && !manzara, runOnJS: true, onActivate: manzarayaGec });
   const kistir = usePinchGesture({
     enabled: hareketAcik, runOnJS: true,
@@ -241,7 +250,7 @@ function Icerik() {
         <StatusBar style="light" hidden={manzara} animated />
         <GestureDetector gesture={hareketler}>
           <Animated.View collapsable={false} style={[st.ekran, ekranStil]} pointerEvents={duzenle ? 'none' : 'auto'}>
-            <Sahne durum={gok} derinlik={kat} hareket={a.hareket && !azHareket} kademe={kademeBul(a.kalite, a.otoKademe)} arkada={sekme !== 'ana' || sehir} olc={a.kalite === 'oto' && aktif && a.kurulum && !izle && !duzenle} yavas={hafiflet} ezanda={!!kutlama} ruzgar={ruzgar} bulut={a.gorunum.bulut} kuslar={a.gorunum.kuslar} ucusan={a.gorunum.ucusan} yagisli={hs.yagmur > 0.1 || hs.kar > 0.1} canli={canli}
+            <Sahne manzara={SORGU_MANZARA ?? a.manzara} durum={gok} derinlik={kat} hareket={a.hareket && !azHareket} kademe={kademeBul(a.kalite, a.otoKademe)} arkada={(sekme !== 'ana' && sekme !== 'manzaralar') || sehir} olc={a.kalite === 'oto' && aktif && a.kurulum && !izle && !duzenle} yavas={hafiflet} ezanda={!!kutlama} ruzgar={ruzgar} bulut={a.gorunum.bulut} kuslar={a.gorunum.kuslar} ucusan={a.gorunum.ucusan} yagisli={hs.yagmur > 0.1 || hs.kar > 0.1} canli={canli}
               tepeY={ustBosluk + BASLIK_YUKSEKLIGI + GOK_BOSLUGU / 2} />
             <Animated.View style={[{ flex: 1 }, yaziStil]} pointerEvents={manzara ? 'none' : 'auto'}
               accessibilityElementsHidden={manzara} importantForAccessibility={manzara ? 'no-hide-descendants' : 'auto'}>
@@ -255,11 +264,12 @@ function Icerik() {
                     <View style={{ flex: 1 }}>
                       {sekme === 'ana' && <AnaSayfa an={an} d={d} hava={hava} gece={gok.gece > 0.5} konumAc={() => setSehir(true)} />}
                       {sekme === 'kible' && <Kible />}
+                      {sekme === 'manzaralar' && <Manzaralar izle={manzarayaGec} />}
                       {sekme === 'dualar' && <Dualar />}
                       {sekme === 'ayarlar' && (
                         <AyarlarEkrani konumAc={() => setSehir(true)} onizle={() => setIzle(new Date())} manzaraAc={manzarayaGec}
                           duzenle={() => { setSekme('ana'); setDuzenle(true); }}
-                          hava={hava} ezanIzle={() => { setSekme('ana'); ezanOynat(d.simdiki === 'gunes' ? 'ogle' : d.simdiki); }} />
+                          yasal={setYasal} hava={hava} ezanIzle={() => { setSekme('ana'); ezanOynat(d.simdiki === 'gunes' ? 'ogle' : d.simdiki); }} />
                       )}
                     </View>
                     <AltMenu sekme={sekme} sec={setSekme} />
@@ -284,8 +294,10 @@ function Icerik() {
             <GorunumPaneli yukseklik={panelY} kapat={() => setDuzenle(false)} />
           </Animated.View>
         )}
-        {!a.kurulum && !izle && <Karsilama sehirSec={() => setSehir(true)} />}
+        {!a.kurulum && !izle && <Karsilama sehirSec={() => setSehir(true)} gizlilik={() => setYasal('gizlilik')} />}
+        {gezgin && <Gezgin sekmeAc={setSekme} bitir={gezginBitir} />}
         <SehirPaneli acik={sehir} kapat={() => setSehir(false)} />
+        <YasalPaneli tur={yasal} kapat={() => setYasal(null)} />
       </View>
     </TemaBaglami.Provider>
   );
@@ -314,20 +326,19 @@ const AltMenu = React.memo(function AltMenu({ sekme, sec }: { sekme: Sekme; sec:
   const vurgu = VURGULAR[useAyarlar().gorunum.vurgu].renk;
   return (
     <View style={st.menu}>
-      {SEKMELER.map(({ k, ad, I }) => {
-        const s = k === sekme;
-        const renk = s ? vurgu : USTYAZI;
-        return (
-          <Pressable key={k} onPress={() => sec(k)} accessibilityRole="tab" accessibilityLabel={ad} accessibilityState={{ selected: s }} style={st.sekme}>
-            <I renk={renk} /><Yazi boy={11} k={s ? 'yari' : 'orta'} renk={renk} style={GOLGE}>{ad}</Yazi>
-          </Pressable>
-        );
-      })}
+      {SEKMELER.map((x) => <SekmeDugmesi key={x.k} {...x} secili={x.k === sekme} renk={x.k === sekme ? vurgu : USTYAZI} sec={sec} />)}
     </View>
   );
 });
+function SekmeDugmesi({ k, ad, I, secili, renk, sec }: (typeof SEKMELER)[number] & { secili: boolean; renk: string; sec: (s: Sekme) => void }) {
+  return (
+    <Pressable ref={useHedef(`sekme-${k}`)} onPress={() => sec(k)} accessibilityRole="tab" accessibilityLabel={ad} accessibilityState={{ selected: secili }} style={st.sekme}>
+      <I renk={renk} /><Yazi boy={11} k={secili ? 'yari' : 'orta'} renk={renk} style={GOLGE}>{ad}</Yazi>
+    </Pressable>
+  );
+}
 
-function Karsilama({ sehirSec }: { sehirSec: () => void }) {
+function Karsilama({ sehirSec, gizlilik }: { sehirSec: () => void; gizlilik: () => void }) {
   const t = useTema();
   const ic = useSafeAreaInsets();
   const [uyari, setUyari] = useState('');
@@ -335,10 +346,13 @@ function Karsilama({ sehirSec }: { sehirSec: () => void }) {
     <View style={[StyleSheet.absoluteFill, st.karsilama, { paddingBottom: ic.bottom + 24 }]}>
       <Cam opak yaricap={28} style={{ padding: 24, gap: 12, width: '100%', maxWidth: EN_GENIS - 40 }}>
         <Yazi k="yari" boy={22}>Neredesin?</Yazi>
-        <Yazi boy={15.5} renk={t.soluk} style={{ lineHeight: 23 }}>Vakitler ve gökyüzü bulunduğun yere göre telefonunda hesaplanır. Hava durumu için yaklaşık konumun internete gönderilir; Ayarlar’dan kapatabilirsin. Konumunu kullanırsan yer adını telefonunun kendi harita servisi bulur.</Yazi>
+        <Yazi boy={15.5} renk={t.soluk} style={{ lineHeight: 23 }}>Vakt-i Ezan, namaz vakitlerini, kıbleyi ve gökyüzünü hesaplamak için uygulama açıkken yaklaşık konumunu kullanır. Hesap telefonunda yapılır. Yer adını telefonunun harita servisi bulur; hava durumu için yalnızca en yakın şehrin adı gönderilir.</Yazi>
         {uyari ? <Yazi boy={14} renk={t.vurgu} style={{ lineHeight: 20 }}>{uyari}</Yazi> : null}
         <Dugme ad="Konumumu kullan" style={{ marginTop: 6 }} onPress={async () => { if ((await konumuBul(true)) !== 'tamam') setUyari('Konum alınamadı. Şehrini listeden seçebilirsin.'); }} />
         <Dugme ad="Şehrimi kendim seçeyim" ikincil onPress={() => { ayarla({ kurulum: true }); sehirSec(); }} />
+        <Pressable onPress={gizlilik} accessibilityRole="link" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: -10 }}>
+          <Yazi k="orta" boy={14} renk={t.vurgu}>Gizlilik Politikası</Yazi>
+        </Pressable>
       </Cam>
     </View>
   );

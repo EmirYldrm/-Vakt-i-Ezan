@@ -42,7 +42,7 @@ export function GorunumPaneli({ yukseklik, kapat }: { yukseklik: number; kapat: 
           {anahtar('Hicrî tarih', 'hicriTarih')}
           {anahtar('Günün ayeti', 'ayet')}
           {anahtar('Kuşlar', 'kuslar')}
-          {anahtar('Kelebekler ve taç yapraklar', 'ucusan', true)}
+          {anahtar('Taç yapraklar', 'ucusan', true)}
         </View>
         {secim('Derinlik (telefonu eğince kayar)', 'derinlik', [{ d: 'yok', ad: 'Kapalı' }, { d: 'hafif', ad: 'Hafif' }, { d: 'orta', ad: 'Orta' }, { d: 'belirgin', ad: 'Belirgin' }, { d: 'guclu', ad: 'Güçlü' }])}
         {secim('Bulutlar', 'bulut', [{ d: 'yok', ad: 'Açık gök' }, { d: 'az', ad: 'Az' }, { d: 'normal', ad: 'Normal' }])}

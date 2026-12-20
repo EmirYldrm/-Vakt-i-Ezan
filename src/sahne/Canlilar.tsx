@@ -1,6 +1,6 @@
 import { Group, Path, type SkPathBuilder } from '@shopify/react-native-skia';
 import React from 'react';
-import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { useYol, type Kare } from './kare';
 
 type T = { kare: SharedValue<Kare> };
@@ -87,42 +87,4 @@ export function TacYapraklar({ kare, g, y, opaklik }: T & { g: number; y: number
     }
   });
   return <Path path={yol} color="#ffe3e2" opacity={opaklik} />;
-}
-
-const KELEBEK = [
-  { x: 0.20, y: 0.71, hiz: 0.16, faz: 0, boy: 5.4, renk: '#f7dc8c' },
-  { x: 0.72, y: 0.73, hiz: 0.13, faz: 2.4, boy: 4.7, renk: '#f6efe6' },
-];
-/** Çiçeklerin üstünde dolaşan iki kelebek */
-export function Kelebekler({ kare, g, y, opaklik }: T & { g: number; y: number; opaklik: number }) {
-  return <>{KELEBEK.map((b) => <Kelebek key={b.x} b={b} kare={kare} g={g} y={y} opaklik={opaklik} />)}</>;
-}
-function Kelebek({ b, kare, g, y, opaklik }: T & { b: (typeof KELEBEK)[number]; g: number; y: number; opaklik: number }) {
-  const yer = useDerivedValue(() => {
-    const { t, par } = kare.value;
-    const a = t * b.hiz + b.faz;
-    const x = g * (b.x + 0.13 * Math.sin(a * 2.1) + 0.06 * Math.sin(a * 5.3)) + par[0] * g * 0.035;
-    const yy = y * (b.y + 0.045 * Math.sin(a * 3.1 + 1) + 0.012 * Math.sin(a * 13)) + par[1] * g * 0.018;
-    const yon = Math.cos(a * 2.1) * 0.27 + Math.cos(a * 5.3) * 0.3;
-    return [{ translateX: x }, { translateY: yy }, { rotate: yon * 0.9 }];
-  });
-  const kanat = useYol(kare, (p, { t }) => {
-    'worklet';
-    const r = b.boy * Math.min(1.7, g / 390);
-    // kısa süre kanat kapatıp dinlenir gibi yavaşlar
-    const ac = 0.18 + 0.82 * Math.abs(Math.sin(t * 7.5 + Math.sin(t * 0.9 + b.faz) * 4));
-    for (const s of [-1, 1]) {
-      p.moveTo(0, 0);
-      p.cubicTo(s * r * 0.5 * ac, -r * 1.25, s * r * 1.5 * ac, -r * 1.1, s * r * 1.15 * ac, -r * 0.1);
-      p.cubicTo(s * r * 1.3 * ac, r * 0.8, s * r * 0.45 * ac, r * 0.95, 0, 0);
-      p.close();
-    }
-  });
-  return (
-    <Group transform={yer} opacity={opaklik}>
-      <Path path={kanat} color={b.renk} />
-      <Path path={kanat} color="#6b4a2c" style="stroke" strokeWidth={0.5} opacity={0.55} />
-      <Path path={`M 0 ${-b.boy * 0.5} L 0 ${b.boy * 0.5}`} color="#4a3524" style="stroke" strokeWidth={1} strokeCap="round" />
-    </Group>
-  );
 }
