@@ -4,14 +4,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNod
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Dugme, GOLGE, Yazi } from '../bilesenler/temel';
+import { Dugme, GOLGE, IkonDugme, Yazi } from '../bilesenler/temel';
 import { zikirHedefi, zikirKaydet, zikirOku, zikirSay, zikirYarim, useZikir } from '../hizmet/zikir';
 import { gunYaz } from '../hizmet/zikirDenetimi';
 import { USTYAZI, YAZI } from '../tema';
 import { hedefSecenekleri, type ZikirGrubu } from '../veri/zikirler';
 
 export type ZikirSecimi = { grup: ZikirGrubu; tek?: string; devam?: boolean };
-const SOLUK = 'rgba(255,255,255,0.82)', ALTIN = '#ffdc9c';
+const SOLUK = 'rgba(255,255,255,0.82)', ALTIN = '#ffdc9c', ZEMIN = 'rgba(255,255,255,0.16)';
 const ARA = 46, TANE = 34, BOSLUK = 34, YARI = 6;
 const titre = (f: () => Promise<void>) => { f().catch(() => {}); };
 
@@ -85,7 +85,7 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
           <Yazi k="yari" boy={16} renk={USTYAZI} style={GOLGE}>{grup.ad}</Yazi>
           {liste.length > 1 && <View style={{ flexDirection: 'row', gap: 5 }}>{liste.map((x, i) => <View key={x.id} style={{ height: 3, flex: 1, maxWidth: 34, borderRadius: 2, backgroundColor: i < sira ? ALTIN : i === sira ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.28)' }} />)}</View>}
         </View>
-        <Pressable onPress={kapat} hitSlop={14} accessibilityRole="button" accessibilityLabel="Zikirden çık" style={st.cik}><Yazi k="yari" boy={15} renk={USTYAZI} style={GOLGE}>Kapat</Yazi></Pressable>
+        <IkonDugme ad="kapat" etiket="Zikirden çık" onPress={kapat} renk={USTYAZI} zemin={ZEMIN} />
       </View>
 
       {bitti ? (
@@ -93,7 +93,7 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
           <Yazi boy={40} renk={ALTIN} style={[GOLGE, { fontFamily: YAZI.arapca, lineHeight: 74, textAlign: 'center' }]}>تَقَبَّلَ اللَّهُ</Yazi>
           <Yazi k="yari" boy={25} renk={USTYAZI} style={GOLGE}>Allah kabul etsin</Yazi>
           <Yazi boy={15} renk={SOLUK} style={[GOLGE, { textAlign: 'center' }]}>Bugün {bugun} zikir çektin</Yazi>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 26 }}><Dugme ad="Yeniden" ikincil onPress={bastan} style={{ flex: 1 }} /><Dugme ad="Bitir" onPress={kapat} style={{ flex: 1 }} /></View>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 26 }}><Dugme ad="Yeniden" ikon="yenile" ikincil onPress={bastan} style={{ flex: 1 }} /><Dugme ad="Bitir" ikon="tik" onPress={kapat} style={{ flex: 1 }} /></View>
         </Animated.View>
       ) : (
         <Pressable onPress={say} accessibilityRole="button"
@@ -121,7 +121,7 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
       )}
       {!bitti && (
         <View style={st.alt}>
-          <Pressable onPress={geri} hitSlop={10} disabled={!sayi} accessibilityRole="button" accessibilityLabel="Son dokunuşu geri al" style={[st.dugme, { opacity: sayi ? 1 : 0 }]}><Yazi k="orta" boy={14} renk={SOLUK} style={GOLGE}>Geri al</Yazi></Pressable>
+          <View style={st.dugme}>{sayi > 0 && <IkonDugme ad="geriAl" etiket="Son dokunuşu geri al" onPress={geri} renk={USTYAZI} zemin={ZEMIN} />}</View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {secenekler.map((n) => (
               <Pressable key={n} onPress={() => { zikirHedefi(z.id, n); if (n && an.current.sayi >= n) bastan(); }} accessibilityRole="button" accessibilityState={{ selected: n === hedef }} style={[st.hedef, n === hedef && { backgroundColor: 'rgba(255,220,156,0.28)', borderColor: ALTIN }]}>
@@ -129,7 +129,7 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
               </Pressable>
             ))}
           </View>
-          {liste.length > 1 ? <Pressable onPress={() => { if (!bekle.current) { ip.value = 0; yaz(an.current.sira + 1, 0); } }} hitSlop={10} accessibilityRole="button" style={st.dugme}><Yazi k="orta" boy={14} renk={SOLUK} style={[GOLGE, { textAlign: 'right' }]}>Sonraki</Yazi></Pressable> : <View style={st.dugme} />}
+          {liste.length > 1 ? <View style={[st.dugme, { alignItems: 'flex-end' }]}><IkonDugme ad="ileri" etiket="Sonraki zikir" onPress={() => { if (!bekle.current) { ip.value = 0; yaz(an.current.sira + 1, 0); } }} renk={USTYAZI} zemin={ZEMIN} /></View> : <View style={st.dugme} />}
         </View>
       )}
     </Animated.View>
@@ -184,7 +184,7 @@ const TaneResmi = React.memo(function TaneResmi({ nisan }: { nisan: boolean }) {
 });
 const st = StyleSheet.create({
   perde: { position: 'absolute', left: -400, right: -400, top: -200, bottom: -200 },
-  ust: { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 46, paddingHorizontal: 4 }, cik: { minHeight: 44, justifyContent: 'center' },
+  ust: { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 46, paddingHorizontal: 4 },
   metin: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 14 }, orta: { textAlign: 'center', lineHeight: 23 },
   dizi: { alignItems: 'center', gap: 14, alignSelf: 'stretch' },
   hadis: { gap: 6, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.22)', maxWidth: 380 },

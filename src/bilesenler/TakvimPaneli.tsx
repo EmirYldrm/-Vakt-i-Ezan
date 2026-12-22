@@ -7,6 +7,7 @@ import { gunAdi, saatYaz, tarihYaz, VAKIT_ADI } from '../vakit/durum';
 import { gunEkle, VAKITLER, vakitleriHesapla, type TakvimGunu } from '../vakit/hesap';
 import { diniGun, hicri, hicriYaz } from '../vakit/hicri';
 import { Panel } from './Panel';
+import { Ikon } from './ikonlar';
 import { Yazi } from './temel';
 
 export function TakvimPaneli({ acik, kapat, bugun }: { acik: boolean; kapat: () => void; bugun: TakvimGunu }) {
@@ -19,9 +20,9 @@ export function TakvimPaneli({ acik, kapat, bugun }: { acik: boolean; kapat: () 
     return { g, saat: VAKITLER.map((n) => saatYaz(v[n], a.konum.dilim)), hicri: hicriYaz(hicri(g)), ozel: diniGun(g) };
   }), [acik, a, yil, ay, gun]);
   return (
-    <Panel acik={acik} kapat={kapat} baslik={`30 günlük vakitler, ${a.konum.ad}`}>
+    <Panel acik={acik} kapat={kapat} ikon="takvim" baslik={`30 gün, ${a.konum.ad}`}>
       <View style={{ flexDirection: 'row', paddingHorizontal: 20, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: t.cizgi }}>
-        {VAKITLER.map((v) => <Yazi key={v} boy={12.5} k="orta" renk={t.soluk} style={{ flex: 1, textAlign: 'center' }}>{VAKIT_ADI[v]}</Yazi>)}
+        {VAKITLER.map((v) => <View key={v} style={{ flex: 1, alignItems: 'center', gap: 4 }}><Ikon ad={v} renk={t.vurgu} boy={20} /><Yazi boy={12.5} k="orta" renk={t.soluk}>{VAKIT_ADI[v]}</Yazi></View>)}
       </View>
       <FlatList data={gunler} keyExtractor={(x) => `${x.g.yil}-${x.g.ay}-${x.g.gun}`} style={{ height: 480 }} initialNumToRender={9}
         renderItem={({ item, index }) => (

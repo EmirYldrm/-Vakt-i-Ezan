@@ -1,6 +1,7 @@
 import { Group, Path, type SkPathBuilder } from '@shopify/react-native-skia';
 import React from 'react';
 import type { SharedValue } from 'react-native-reanimated';
+import { havadakiler } from './ezan';
 import { useYol, type Kare } from './kare';
 
 type T = { kare: SharedValue<Kare> };
@@ -15,16 +16,18 @@ const GUVERCIN = [
   { bas: 4.4, x: -30, yay: 0.28, yuk: 1.1, hiz: 10.4, faz: 5.2 },
   { bas: 5.0, x: 22, yay: 0.40, yuk: 0.95, hiz: 11.4, faz: 0.8 },
 ];
-function ciz(p: SkPathBuilder, sn: number, cami: [number, number], g: number, kanat: boolean) {
+/** Her kümenin gidişi farklı: yatay yön ve açıklık, yükseliş, kaç kuş */
+const SURU = [[1, 1, 7], [-0.8, 0.9, 5], [0.55, 1.08, 6], [-1.1, 0.8, 4]];
+function ciz(p: SkPathBuilder, ezan: number, cami: [number, number], g: number, kanat: boolean) {
   'worklet';
-  if (sn > 16) return;
   const k = g / 390;
-  for (const b of GUVERCIN) {
+  for (const [n, sn] of havadakiler(ezan)) for (let j = 0; j < SURU[n % 4][2]; j++) {
+    const b = GUVERCIN[j], yon = SURU[n % 4][0];
     const u = (sn - b.bas) / 9.5;
     if (u <= 0 || u >= 1) continue;
     const e = 1 - (1 - u) ** 1.7;
-    const x = cami[0] + (b.x + Math.sin(u * 5 + b.faz) * 9) * k - b.yay * g * e * e;
-    const y = cami[1] + 22 * k - e * b.yuk * Math.max(120, cami[1] * 0.86);
+    const x = cami[0] + (b.x + Math.sin(u * 5 + b.faz) * 9) * k - b.yay * yon * g * e * e;
+    const y = cami[1] + 22 * k - e * b.yuk * SURU[n % 4][1] * Math.max(120, cami[1] * 0.86);
     // doğup sönmesi boyla: tek yol içinde ayrı opaklık verilemez
     const w = (14 - 7 * e) * k * Math.min(1, u * 9) * Math.min(1, (1 - u) * 5);
     const suzul = Math.min(1, Math.max(0, 1.5 - Math.sin(u * 9 + b.faz) * 0.9 - u * 0.6));

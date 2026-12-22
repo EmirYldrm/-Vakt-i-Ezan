@@ -3,6 +3,8 @@
  * gökyüzü → yıldızlar → ay → güneş → bulutlar → manzara (rüzgârla salınır) → pus, ışıklar → ön bitkiler → uçuşan tozlar.
  * Telefon eğilince her katman uzaklığına göre kayar (par).
  */
+import { EZAN_SURESI } from './ezan';
+
 export type SahneKod = {
   /** Manzara dokusunun ölçüsü; haritalar bunun yarısıdır */
   g: number; y: number;
@@ -380,6 +382,12 @@ ${a.ton ? `// zayıf ışık yüzeyin kendi rengini açar (siyah siyah kalır), 
       float w1=0.10+0.028*ezan, w2=0.10+0.028*max(ezan-3.5,0.0);
       float hale=exp(-pow((r-ezan*0.135)/w1,2.0))+0.7*exp(-pow((r-max(ezan-3.5,0.0)*0.135)/w2,2.0))*smoothstep(3.5,5.0,ezan)+0.9*exp(-r*4.2);
       col+=float3(1.0,0.86,0.58)*hale*guc*(0.26-0.04*gece)*(1.1-col);
+    }
+    // ilk dalgadan sonra camide soluk alır gibi süren ışık
+    if(ezan>8.0&&ezan<${s(EZAN_SURESI)}){
+      float r=length(c)/gen;
+      float guc=smoothstep(8.0,16.0,ezan)*(1.0-smoothstep(${s(EZAN_SURESI - 12)},${s(EZAN_SURESI)},ezan))*(0.75+0.25*sin(t*0.9));
+      col+=float3(1.0,0.86,0.58)*exp(-r*4.2)*guc*(0.20-0.03*gece)*(1.1-col);
     }
   }
 

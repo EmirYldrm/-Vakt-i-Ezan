@@ -2,6 +2,7 @@ import { Skia, type SkPathBuilder } from '@shopify/react-native-skia';
 import { useEffect, useMemo } from 'react';
 import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { EZAN_BITTI } from './ezan';
 import { kareSay, YENI_SAYAC } from './kalite';
 import type { CanliDegerler } from './Sahne';
 
@@ -20,7 +21,7 @@ export type Kare = {
  * böylece sahne ekranın 60-120 Hz hızında değil, saniyede `hiz` kez çizilir. Hiçbir şey değişmediyse hiç çizilmez.
  */
 export function useKare(canli: CanliDegerler, hareket: boolean, hiz: number, olc: boolean, yavas: (kademe: number) => void) {
-  const kare = useSharedValue<Kare>({ t: 40, par: [0, 0], ezan: 99, kandil: 0, onBoy: 0, hava: [0, 0, 0, 0], havaEk: [0, 1], s: 43200, saatNo: -1, hizli: false });
+  const kare = useSharedValue<Kare>({ t: 40, par: [0, 0], ezan: EZAN_BITTI, kandil: 0, onBoy: 0, hava: [0, 0, 0, 0], havaEk: [0, 1], s: 43200, saatNo: -1, hizli: false });
   const son = useSharedValue(0);
   const sayac = useSharedValue(YENI_SAYAC);
   useEffect(() => { sayac.value = YENI_SAYAC; }, [hiz, olc, hareket, sayac]);

@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import React, { useMemo, useRef, useState } from 'react';
-import { FlatList, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { GozIkon, TikIkon } from '../bilesenler/ikonlar';
-import { GOLGE, Yazi } from '../bilesenler/temel';
+import { FlatList, Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { TikIkon } from '../bilesenler/ikonlar';
+import { Dugme, GOLGE, IkonDugme, Yazi } from '../bilesenler/temel';
 import { ayarla, useAyarlar } from '../hizmet/ayarlar';
 import { VURGULAR } from '../hizmet/gorunum';
 import { DOSYALAR } from '../sahne/manzaraDosyalari';
@@ -12,8 +12,15 @@ import { USTYAZI } from '../tema';
 const BOLUMLER: { d: Bolge | 'hepsi'; ad: string }[] = [{ d: 'hepsi', ad: 'Tümü' }, { d: 'harem', ad: 'Kutsal mekânlar' }, { d: 'turkiye', ad: 'Türkiye' }, { d: 'dunya', ad: 'Dünya' }];
 const ARA = 12;
 
-/** Arka plan kütüphanesi. Dokunulan manzara arkada hemen canlanır; kartlar altta durur ki sahne görünsün. */
-export const Manzaralar = React.memo(function Manzaralar({ izle }: { izle: () => void }) {
+/** Arka plan kütüphanesi. Dokunulan manzara arkada hemen canlanır; kartlar altta durur ki sahne görünsün.
+ * Uygula, boş bir yere dokunmak ya da aşağı kaydırmak seçilen manzarayla ana sayfaya döner. */
+export const Manzaralar = React.memo(function Manzaralar({ izle, bitir }: { izle: () => void; bitir: () => void }) {
+  const bitirRef = useRef(bitir);
+  bitirRef.current = bitir;
+  const cek = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, h) => h.dy > 16 && h.dy > Math.abs(h.dx) * 1.5,
+    onPanResponderRelease: (_, h) => { if (h.dy > 50) bitirRef.current(); },
+  }), []);
   const { manzara, gorunum } = useAyarlar();
   const vurgu = VURGULAR[gorunum.vurgu].renk;
   const { height } = useWindowDimensions();
@@ -31,16 +38,18 @@ export const Manzaralar = React.memo(function Manzaralar({ izle }: { izle: () =>
     if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
   };
   return (
-    <View style={{ flex: 1 }}>
-      <View style={st.ust} accessibilityLiveRegion="polite">
+    <View style={{ flex: 1 }} {...cek.panHandlers}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={bitir} accessibilityRole="button" accessibilityLabel="Ana sayfaya dön" />
+      <View pointerEvents="none" style={st.ust} accessibilityLiveRegion="polite">
         <Yazi k="yari" boy={22} renk={USTYAZI} style={GOLGE} accessibilityRole="header">{secili.ad}</Yazi>
         <Yazi k="orta" boy={14} renk={USTYAZI} style={GOLGE}>{secili.yer}</Yazi>
       </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
       <View style={{ gap: 12 }}>
-        <Pressable onPress={izle} accessibilityRole="button" accessibilityLabel="Yazıları gizle ve manzarayı izle" style={({ pressed }) => [st.izle, pressed && { opacity: 0.7 }]}>
-          <GozIkon renk={USTYAZI} /><Yazi k="yari" boy={14} renk={USTYAZI}>Tam ekran izle</Yazi>
-        </Pressable>
+        <View pointerEvents="box-none" style={st.islem}>
+          <Dugme ad="Uygula" ikon="tik" onPress={bitir} style={st.uygula} />
+          <IkonDugme ad="goz" etiket="Yazıları gizle ve manzarayı izle" onPress={izle} renk={USTYAZI} zemin="rgba(12,24,34,0.5)" style={st.goz} />
+        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.tasan} contentContainerStyle={st.bolumler}>
           {BOLUMLER.map(({ d, ad }) => {
             const s = d === bolum;
@@ -72,7 +81,9 @@ export const Manzaralar = React.memo(function Manzaralar({ izle }: { izle: () =>
 });
 const st = StyleSheet.create({
   ust: { minHeight: 46, gap: 3, justifyContent: 'center' },
-  izle: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: 'rgba(12,24,34,0.46)' },
+  islem: { minHeight: 50, alignItems: 'center', justifyContent: 'center' },
+  uygula: { minWidth: 168, borderRadius: 25 },
+  goz: { position: 'absolute', right: 0 },
   // şerit ekranın kenarına kadar uzanır
   tasan: { marginHorizontal: -18, flexGrow: 0 },
   bolumler: { paddingHorizontal: 18, gap: 8 },

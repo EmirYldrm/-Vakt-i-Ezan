@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { Ikon, PinIkon } from '../bilesenler/ikonlar';
 import { Cam, Dugme, Yazi } from '../bilesenler/temel';
 import { useAyarlar } from '../hizmet/ayarlar';
 import { gercekYer } from '../hizmet/konum';
@@ -66,7 +67,10 @@ export const Kible = React.memo(function Kible() {
       <Cam yaricap={28} style={{ paddingVertical: 26, alignItems: 'center', gap: 20 }}>
         <View style={{ alignItems: 'center', gap: 4, paddingHorizontal: 18 }}>
           <Yazi k="yari" boy={21} renk={hizali ? yonRenk : t.yazi} style={{ textAlign: 'center' }}>{mesaj}</Yazi>
-          <Yazi boy={14} renk={t.soluk} style={{ textAlign: 'center' }}>{baskaYer ? 'Bulunduğun yer' : konum.ad} • Kâbe’ye {Math.round(kabeUzakligiKm(yer)).toLocaleString('tr-TR')} km</Yazi>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <PinIkon renk={t.soluk} boy={16} />
+          <Yazi boy={14} renk={t.soluk} style={{ flexShrink: 1 }}>{baskaYer ? 'Bulunduğun yer' : konum.ad} • Kâbe’ye {Math.round(kabeUzakligiKm(yer)).toLocaleString('tr-TR')} km</Yazi>
+          </View>
         </View>
         <View style={{ width: boy, height: boy }}>
           <Animated.View style={[StyleSheet.absoluteFill, don]}>
@@ -74,12 +78,15 @@ export const Kible = React.memo(function Kible() {
           </Animated.View>
           {durum !== 'yok' && <View style={[st.ibre, { borderTopColor: yonRenk }]} />}
         </View>
-        {durum === 'izin-yok' ? <Dugme ad="İzin ver" onPress={() => setDeneme((x) => x + 1)} /> : (
-          <Yazi boy={13.5} k={zayif ? 'orta' : 'normal'} renk={zayif ? t.vurgu : t.soluk} style={{ textAlign: 'center', paddingHorizontal: 28, lineHeight: 19 }}>
+        {durum === 'izin-yok' ? <Dugme ad="İzin ver" ikon="pin" onPress={() => setDeneme((x) => x + 1)} /> : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 24 }}>
+          <Ikon ad={zayif ? 'yenile' : durum === 'yok' ? 'bilgi' : 'telefon'} renk={zayif ? t.vurgu : t.soluk} />
+          <Yazi boy={13.5} k={zayif ? 'orta' : 'normal'} renk={zayif ? t.vurgu : t.soluk} style={{ flexShrink: 1, lineHeight: 19 }}>
             {durum === 'yok' ? 'Bu cihazda pusula yok. Açı, gerçek kuzeyden saat yönünde ölçülür.'
               : zayif ? 'Pusula şu an yanılıyor olabilir. Metal, mıknatıslı kılıf ve elektronik eşyadan uzaklaş, telefonu havada 8 çizer gibi çevir.'
                 : 'Telefonu yere paralel tut, metal ve mıknatıslı eşyadan uzak dur.'}
           </Yazi>
+          </View>
         )}
       </Cam>
     </View>

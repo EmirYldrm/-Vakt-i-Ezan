@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { OynatIkon } from '../bilesenler/ikonlar';
-import { Cam, Yazi } from '../bilesenler/temel';
+import { Cam, IkonDugme, Yazi } from '../bilesenler/temel';
 import { useAyarlar } from '../hizmet/ayarlar';
 import { evreAdi, type GokDurumu } from '../sahne/gokyuzu';
 import { useTema } from '../tema';
@@ -38,7 +38,7 @@ export function GunuIzle({ an, setAn, d, gok, kapat }: { an: Date; setAn: (f: (o
             <Yazi k="kalin" boy={24} style={{ fontVariant: ['tabular-nums'] }}>{saatYaz(an, konum.dilim)}</Yazi>
             <Yazi boy={13.5} renk={t.soluk}>{VAKIT_ADI[d.simdiki]} vakti{gok.gece > 0.5 ? ` • ${evreAdi(gok.ayEvre)}, %${Math.round(gok.ayIsik * 100)} aydınlık` : ''}</Yazi>
           </View>
-          <Pressable onPress={kapat} hitSlop={12} accessibilityRole="button"><Yazi k="yari" renk={t.vurgu}>Bitti</Yazi></Pressable>
+          <IkonDugme ad="kapat" etiket="Bitti" onPress={kapat} />
         </View>
         <View onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityRole="adjustable" accessibilityLabel="Günün saati"
           onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true}

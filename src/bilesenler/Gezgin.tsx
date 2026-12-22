@@ -4,7 +4,7 @@ import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useShared
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EN_GENIS, useTema } from '../tema';
 import { ADIMLAR, kartYeri, type Adim, type Kutu } from './gezginAdimlari';
-import { Cam, Dugme, Yazi } from './temel';
+import { Cam, Dugme, IkonKutu, Yazi } from './temel';
 
 type Oge = React.ComponentRef<typeof View>;
 /** Gezginin aydınlatacağı gerçek ekran parçaları */
@@ -72,6 +72,7 @@ export function Gezgin({ sekmeAc, bitir }: { sekmeAc: (s: Adim['sekme']) => void
         <Cam opak yaricap={24} style={{ width: '100%', maxWidth: EN_GENIS - 40 }}>
           <View onLayout={(e) => setBoy(e.nativeEvent.layout.height)} style={{ padding: 20, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <IkonKutu ad={adim.ikon} boy={42} dolu />
               <Yazi k="yari" boy={19} style={{ flex: 1 }} accessibilityRole="header">{adim.baslik}</Yazi>
               <Yazi boy={13} renk={t.soluk} style={{ fontVariant: ['tabular-nums'] }} accessibilityLabel={`${ADIMLAR.length} adımın ${n + 1}. adımı`}>{n + 1} / {ADIMLAR.length}</Yazi>
             </View>

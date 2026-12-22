@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import React, { useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
-import { OkIkon, PinIkon } from '../bilesenler/ikonlar';
+import { Ikon, OkIkon, PinIkon } from '../bilesenler/ikonlar';
 import { useHedef } from '../bilesenler/Gezgin';
 import { TakvimPaneli } from '../bilesenler/TakvimPaneli';
 import { HavaIkon } from '../bilesenler/HavaIkon';
@@ -56,6 +56,7 @@ export function AnaSayfa({ an, d, hava, gece, konumAc }: { an: Date; d: VakitDur
         const renk = secili ? vurgu : USTYAZI;
         return (
           <View key={v} style={st.vakit}>
+            {!kucuk && <Ikon ad={v} boy={b(19)} renk={renk} />}
             <Yazi boy={b(dar ? 11.5 : 12.5)} renk={renk} k={secili ? 'yari' : 'orta'} style={GOLGE}>{VAKIT_ADI[v]}</Yazi>
             <Yazi k={secili ? 'kalin' : 'yari'} boy={b(dar ? 13 : 15)} renk={renk} style={[st.rakam, GOLGE]}>{saatYaz(d.bugun[v], konum.dilim)}</Yazi>
           </View>
@@ -63,7 +64,7 @@ export function AnaSayfa({ an, d, hava, gece, konumAc }: { an: Date; d: VakitDur
       })}
     </Pressable>
     );
-  }, [d, g.yaziBoyu, vurgu, dar, konum.dilim]);
+  }, [d, g.yaziBoyu, vurgu, dar, kucuk, konum.dilim]);
   const sayacSatiri = (
     <View style={st.sayacSatiri}>
       <Yazi k="orta" boy={b(15)} renk={USTYAZI} style={[GOLGE, { flexShrink: 1 }]}>{etiket}</Yazi>

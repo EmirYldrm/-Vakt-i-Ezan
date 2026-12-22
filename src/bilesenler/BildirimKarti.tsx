@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ayarla, ayarlariOku } from '../hizmet/ayarlar';
 import { bildirimIzni, bildirimleriKur, tamVakitIste, tamVakitIzni } from '../hizmet/bildirim';
 import { EN_GENIS, useTema } from '../tema';
-import { Cam, Dugme, Yazi } from './temel';
+import { Cam, Dugme, IkonKutu, Yazi } from './temel';
 
 export type BildirimAdimi = 'sor' | 'tam';
 const BES_VAKIT = { imsak: true, ogle: true, ikindi: true, aksam: true, yatsi: true };
@@ -34,6 +34,7 @@ export function BildirimKarti({ adim, setAdim }: { adim: BildirimAdimi; setAdim:
     <Animated.View entering={FadeIn.duration(300)} exiting={FadeOut.duration(250)} style={[StyleSheet.absoluteFill, st.yer, { paddingBottom: ic.bottom + 24 }]} accessibilityViewIsModal>
       <Cam opak yaricap={28} style={{ width: '100%', maxWidth: EN_GENIS - 40 }}>
         <View style={{ padding: 24, gap: 12 }}>
+          <IkonKutu ad={adim === 'sor' ? 'zil' : 'saat'} boy={52} dolu />
           <Yazi k="yari" boy={22} accessibilityRole="header">{adim === 'sor' ? 'Vakit girince haber verelim mi?' : 'Tam vaktinde çalsın mı?'}</Yazi>
           <Yazi boy={15.5} renk={t.soluk} style={{ lineHeight: 23 }}>
             {adim === 'sor' ? 'Beş vakit için bildirim gelir. Vakitleri ve ne kadar önce haber verileceğini Ayarlar’dan değiştirebilirsin.'
@@ -42,7 +43,7 @@ export function BildirimKarti({ adim, setAdim }: { adim: BildirimAdimi; setAdim:
           {uyari ? <Yazi boy={14} renk={t.vurgu} style={{ lineHeight: 20 }}>{uyari}</Yazi> : null}
           {uyari ? <Dugme ad="Tamam" onPress={bitir} style={{ marginTop: 6 }} /> : (
             <>
-              <Dugme ad={adim === 'sor' ? 'Evet, haber ver' : 'İzin ver'} mesgul={mesgul} onPress={adim === 'sor' ? ac : tamAc} style={{ marginTop: 6 }} />
+              <Dugme ad={adim === 'sor' ? 'Evet, haber ver' : 'İzin ver'} ikon={adim === 'sor' ? 'zil' : 'tik'} mesgul={mesgul} onPress={adim === 'sor' ? ac : tamAc} style={{ marginTop: 6 }} />
               <Dugme ad="Şimdi değil" ikincil onPress={bitir} />
             </>
           )}
