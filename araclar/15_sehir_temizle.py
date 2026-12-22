@@ -3,6 +3,7 @@ Yerlerini 16_sehir_halki.py'nin çizdiği, gerçekten yürüyen halk alır. Boş
 örülür; üstü kapalı kalan masa, halı ve yaya geçidi yeniden çizilir. Koordinatlar 1530x2720."""
 import cv2, numpy as np
 from concurrent.futures import ProcessPoolExecutor
+from importlib import import_module
 W, H = 1530, 2720
 kutu = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 z = lambda f, x, y, l: [(x + a / f, y + b / f) for a, b in l]
@@ -164,7 +165,7 @@ def temizle(im):
     for i in range(3): cv2.polylines(im, [np.int32(T((292 + i * 12, 838 - i * 6), (304 + i * 12, 846 - i * 7), (318 + i * 12, 847 - i * 7)))], False, MUREKKEP, 1, cv2.LINE_AA)
     cokgen(im, T((372, 868), (386, 856), (392, 860), (378, 874)), (90, 150, 110), .7); cokgen(im, T((236, 826), (246, 806), (250, 808), (242, 828)), (50, 50, 60), .6)
     manav_onu(im)
-    return im
+    return import_module('sokak_onar').onar(im, ham)
 if __name__ == '__main__':
-    import sys; from importlib import import_module
+    import sys
     im = temizle(import_module('11_manzara_maskesi').oku('live_sehir_arkaplan')); cv2.imwrite(sys.argv[1], im)

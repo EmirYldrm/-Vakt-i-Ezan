@@ -25,8 +25,8 @@ const GORUNUM: Kural<Gorunum> = {
 };
 const AYAR: Kural<Omit<Ayarlar, 'gorunum' | 'duzeltme' | 'bildirim'>> = {
   kurulum: evetHayir, gezgin: evetHayir, konum: konumGecerli, otomatikKonum: evetHayir, yontem: biri(Object.keys(YONTEMLER)), ikindiGolge: biri([1, 2]),
-  bildirimOnce: (x) => sayi(x, 0, 120), ayModu: biri(['herGece', 'gercek']), hareket: evetHayir,
-  kalite: biri(['oto', 'yuksek', 'dengeli', 'tasarruf']), otoKademe: (x) => sayi(x, 0, 4) && Number.isInteger(x),
+  bildirimOnce: (x) => sayi(x, 0, 120), kesinAlarm: evetHayir, bildirimSoruldu: evetHayir, ayModu: biri(['herGece', 'gercek']), hareket: evetHayir,
+  kalite: biri(['oto', 'yuksek', 'dengeli', 'tasarruf']), otoKademe: (x) => sayi(x, 0, 4) && Number.isInteger(x), otoKademeAn: (x) => sayi(x, 0, 1e14),
   manzaraUyanik: evetHayir, manzaraSayisi: (x) => sayi(x, 0, 1e9), dogaSesi: biri(['kapali', 'manzara', 'acik']),
   sesDuzeyi: biri(Object.keys(SES_KATSAYI)), ezanAni: evetHayir, hava: evetHayir, havaSahne: biri(['yok', 'gercek', 'yagmur', 'kar', 'sis']),
   manzara: biri(MANZARA_KIMLIKLERI),

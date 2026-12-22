@@ -37,6 +37,20 @@ test('her vakit cemaatle kılınır, yağmurda avluda saf kurulmaz', () => {
     assert.equal(say(saftakiler(an(v.e[i] + bekle + 12, 1000, { yagis: true })), '/kiyam'), 0);
   }
 });
+test('hanımlar dışarıda namaz kılmaz: camiye girerken ve çıkarken görünür, namazda görünmezler', () => {
+  const hanim = (l: Yer[]) => l.filter((y) => /^(k\d|nine)\//.test(ADLAR[y.f])), kapida = (l: Yer[]) => hanim(l).filter((y) => y.k < 2 && y.x > 850 && y.y < 1765).length;
+  for (const cuma of [false, true]) for (const yagis of [false, true]) {
+    for (let s = 0; s < 86400; s += 37) for (const y of hanim(an(s, s * 1.37, { cuma, yagis }))) assert.ok(!/\/(kiyam|ruku|secde|kade)$/.test(ADLAR[y.f]), `${s} ${ADLAR[y.f]}`);
+    for (const [i, kamet] of [[0, 600], [2, cuma ? 600 : 480], [3, 480], [4, 180], [5, 480]]) {
+      let giren = 0, cikan = 0;
+      for (let u = -320; u < kamet; u += 3) giren = Math.max(giren, kapida(an(v.e[i] + u, 1000, { cuma, yagis })));
+      for (let u = kamet; u < kamet + 170; u += 5) assert.equal(kapida(an(v.e[i] + u, 1000, { cuma, yagis })), 0, `namazda ${i} ${u}`);
+      for (let u = kamet + 170; u < 1500; u += 3) cikan = Math.max(cikan, kapida(an(v.e[i] + u, 1000, { cuma, yagis })));
+      assert.ok(giren > 0 && cikan > 0, `vakit ${i}: ${giren} girer, ${cikan} çıkar`);
+      assert.equal(kapida(an(v.e[i] + 1499, 1000, { cuma, yagis })), 0, 'aralık biterken herkes gitmiş');
+    }
+  }
+});
 test('cumada hutbe dinlenir: imam ayakta cemaate dönük, cemaat oturur', () => {
   const l = saftakiler(an(v.e[2] + 520, 1000, { cuma: true }));
   assert.ok(say(l, '/kade') >= 18);
@@ -91,7 +105,7 @@ test('yolda yürüyenler sıçramaz, sayılar her saatte geçerlidir', () => {
   // cemaatten birinin gelişi, namazı ve dönüşü kesintisizdir
   const iz = (s: number) => saftakiler(an(s)).map((y) => [y.x, y.y]);
   for (let s = v.e[2] + 100; s < v.e[2] + 1000; s += 0.5) {
-    const once = iz(s), sonra = iz(s + 0.5);
+    const once = an(s).map((y) => [y.x, y.y]), sonra = iz(s + 0.5);
     for (const [x, y] of sonra) if (x > 780 && x < 1040 && y > 1712 && y < 1850) assert.ok(once.some(([a, b]) => Math.hypot(a - x, b - y) < 34), `s=${s} ${x},${y}`);
   }
 });

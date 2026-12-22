@@ -11,7 +11,7 @@ import { vakitDurumu } from '../src/vakit/durum';
 import { ISTANBUL } from '../src/veri/sehirler';
 
 const V: Ayarlar = {
-  kurulum: false, gezgin: false, konum: ISTANBUL, otomatikKonum: false, yontem: 'diyanet', ikindiGolge: 1, duzeltme: {}, bildirim: {}, bildirimOnce: 0,
+  kurulum: false, gezgin: false, konum: ISTANBUL, otomatikKonum: false, yontem: 'diyanet', ikindiGolge: 1, duzeltme: {}, bildirim: {}, bildirimOnce: 0, kesinAlarm: true, bildirimSoruldu: false, otoKademeAn: 0,
   ayModu: 'herGece', hareket: true, kalite: 'oto', otoKademe: 0, gorunum: VARSAYILAN_GORUNUM, manzaraUyanik: false, manzaraSayisi: 0,
   dogaSesi: 'kapali', sesDuzeyi: 'orta', ezanAni: true, hava: true, havaSahne: 'gercek', manzara: 'koy',
 };

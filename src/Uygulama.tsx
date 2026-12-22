@@ -15,6 +15,7 @@ import Animated, { Easing, SlideInDown, SlideOutDown, FadeIn, FadeOut, useAnimat
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AyarIkon, EvIkon, ManzaraIkon, PusulaIkon, TesbihIkon } from './bilesenler/ikonlar';
+import { BildirimKarti, type BildirimAdimi } from './bilesenler/BildirimKarti';
 import { Gezgin, useHedef } from './bilesenler/Gezgin';
 import { GorunumPaneli } from './bilesenler/GorunumPaneli';
 import { SehirPaneli } from './bilesenler/SehirPaneli';
@@ -29,16 +30,16 @@ import { Kible } from './ekranlar/Kible';
 import { Manzara } from './ekranlar/Manzara';
 import { Manzaralar } from './ekranlar/Manzaralar';
 import { ayarla, ayarlariOku, ayarlariYukle, useAyarlar } from './hizmet/ayarlar';
-import { bildirimleriKur } from './hizmet/bildirim';
+import { bildirimiHazirla, bildirimleriKur, izinDegistiyseKur } from './hizmet/bildirim';
 import { DogaSesi } from './hizmet/DogaSesi';
 import { useHava } from './hizmet/hava';
 import { havaRuzgari, SAKIN, SECILEN } from './hizmet/havaCevir';
 import { DERINLIK_KATSAYI, RUZGAR_KATSAYI, SES_KATSAYI, VURGULAR } from './hizmet/gorunum';
-import { konumuBul } from './hizmet/konum';
+import { konumuBul, konumuTazele } from './hizmet/konum';
 import { widgetGuncelle } from './hizmet/widget';
 import { gokDurumu } from './sahne/gokyuzu';
 import { Egim } from './sahne/Egim';
-import { KADEMELER, kademeBul } from './sahne/kalite';
+import { kademeBul, kademeDene, KADEMELER } from './sahne/kalite';
 import { MANZARA_KIMLIKLERI } from './sahne/manzaralar';
 import { Sahne } from './sahne/Sahne';
 import { ACIK, EN_GENIS, KOYU, OGLE, TemaBaglami, USTYAZI, useTema } from './tema';
@@ -57,7 +58,10 @@ export default function Uygulama() {
   const [yazilar, yaziHata] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, CinzelDecorative_700Bold, Amiri_400Regular });
   const [yuklendi, setYuklendi] = useState(false);
   useEffect(() => {
+    bildirimiHazirla().catch(() => {});
     ayarlariYukle().then(() => {
+      const { otoKademe, otoKademeAn } = ayarlariOku(), yeni = kademeDene(otoKademe, otoKademeAn, Date.now());
+      if (yeni !== otoKademe) ayarla({ otoKademe: yeni, otoKademeAn: Date.now() });
       setYuklendi(true);
       if (ayarlariOku().otomatikKonum) konumuBul(false);
     });
@@ -101,7 +105,7 @@ function useAktif() {
 }
 
 /** Sahne bu telefona ağır geldi: daha hafif kademeye inilir ve hatırlanır */
-const hafiflet = (n: number) => ayarla({ otoKademe: Math.min(KADEMELER.length - 1, ayarlariOku().otoKademe + n) });
+const hafiflet = (n: number) => ayarla({ otoKademe: Math.min(KADEMELER.length - 1, ayarlariOku().otoKademe + n), otoKademeAn: Date.now() });
 
 /** Vakit girdikten sonra kandiller bu süre boyunca yanık kalır, doğa sesleri kısılır */
 const KANDIL_MS = 10 * 60_000;
@@ -119,8 +123,12 @@ function Icerik() {
   const [duzenle, setDuzenle] = useState(false);
   const [zikir, setZikir] = useState<ZikirSecimi | null>(null);
   const [yasal, setYasal] = useState<YasalTur | null>(null);
+  const [bildirimAdimi, setBildirimAdimi] = useState<BildirimAdimi | null>(null);
   const gezgin = a.kurulum && !a.gezgin && !sehir;
   const gezginBitir = () => { ayarla({ gezgin: true }); setSekme('ana'); };
+  // Bildirim hiç açılmadıysa tanıtımdan sonra bir kez sorulur
+  const sorulsun = a.kurulum && a.gezgin && !a.bildirimSoruldu && !Object.values(a.bildirim).some(Boolean) && !sehir && !izle && !manzara && !duzenle && !zikir;
+  const kart = bildirimAdimi ?? (sorulsun ? 'sor' : null);
   // Saniye yalnızca ana ekranda yazılıyken gerekir; diğer ekranlar saniyede bir boşuna yenilenmez
   const simdi = useSimdi(sekme === 'ana' && !manzara && a.gorunum.saniye ? 1000 : 5000);
   const an = izle ?? simdi;
@@ -141,11 +149,12 @@ function Icerik() {
   useEffect(() => {
     const z = setTimeout(() => { const g = ayarlariOku(); bildirimleriKur(g); widgetGuncelle(g); }, 600);
     return () => clearTimeout(z);
-  }, [konum, yontem, ikindiGolge, duzeltme, a.bildirim, a.bildirimOnce, altiSaat]);
+  }, [konum, yontem, ikindiGolge, duzeltme, a.bildirim, a.bildirimOnce, a.kesinAlarm, altiSaat]);
 
   useEffect(() => {
     const s = BackHandler.addEventListener('hardwareBackPress', () => {
       if (gezgin) { gezginBitir(); return true; }
+      if (kart) { ayarla({ bildirimSoruldu: true }); setBildirimAdimi(null); return true; }
       if (manzara) { setManzara(false); return true; }
       if (duzenle) { setDuzenle(false); return true; }
       if (izle) { setIzle(null); return true; }
@@ -154,10 +163,11 @@ function Icerik() {
       return false;
     });
     return () => s.remove();
-  }, [izle, sekme, manzara, duzenle, gezgin, zikir]);
+  }, [izle, sekme, manzara, duzenle, gezgin, zikir, kart]);
 
   // Derinlik kayması: telefonun eğimi + manzara modunda parmakla sürükleme
   const aktif = useAktif();
+  useEffect(() => { if (aktif) { konumuTazele(); izinDegistiyseKur(ayarlariOku()); } }, [aktif]);
   const egim = useSharedValue<[number, number]>([0, 0]);
   const surukle = useSharedValue<[number, number]>([0, 0]);
   const derinlik = DERINLIK_KATSAYI[a.gorunum.derinlik];
@@ -214,7 +224,7 @@ function Icerik() {
     setSekme('ana'); setManzara(true);
     if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
   };
-  const hareketAcik = a.kurulum && sekme === 'ana' && !izle && !duzenle && !sehir && !gezgin;
+  const hareketAcik = a.kurulum && sekme === 'ana' && !izle && !duzenle && !sehir && !gezgin && !kart;
   const uzunBas = useLongPressGesture({ minDuration: 550, enabled: hareketAcik && !manzara, runOnJS: true, onActivate: manzarayaGec });
   const kistir = usePinchGesture({
     enabled: hareketAcik, runOnJS: true,
@@ -292,7 +302,7 @@ function Icerik() {
                       {sekme === 'ayarlar' && (
                         <AyarlarEkrani konumAc={() => setSehir(true)} onizle={() => setIzle(new Date())} manzaraAc={manzarayaGec}
                           duzenle={() => { setSekme('ana'); setDuzenle(true); }}
-                          yasal={setYasal} hava={hava} ezanIzle={() => { setSekme('ana'); ezanOynat(d.simdiki === 'gunes' ? 'ogle' : d.simdiki); }} />
+                          tamSor={() => setBildirimAdimi('tam')} yasal={setYasal} hava={hava} ezanIzle={() => { setSekme('ana'); ezanOynat(d.simdiki === 'gunes' ? 'ogle' : d.simdiki); }} />
                       )}
                     </View>
                     <AltMenu sekme={sekme} sec={setSekme} />
@@ -318,6 +328,7 @@ function Icerik() {
           </Animated.View>
         )}
         {!a.kurulum && !izle && <Karsilama sehirSec={() => setSehir(true)} gizlilik={() => setYasal('gizlilik')} />}
+        {kart && <BildirimKarti adim={kart} setAdim={setBildirimAdimi} />}
         {gezgin && <Gezgin sekmeAc={setSekme} bitir={gezginBitir} />}
         <SehirPaneli acik={sehir} kapat={() => setSehir(false)} />
         <YasalPaneli tur={yasal} kapat={() => setYasal(null)} />
@@ -365,14 +376,22 @@ function Karsilama({ sehirSec, gizlilik }: { sehirSec: () => void; gizlilik: () 
   const t = useTema();
   const ic = useSafeAreaInsets();
   const [uyari, setUyari] = useState('');
+  const [mesgul, setMesgul] = useState(false);
+  const bul = async () => {
+    setMesgul(true); setUyari('');
+    const s = await konumuBul(true);
+    setMesgul(false);
+    if (s === 'izin-yok') setUyari('Konum izni verilmedi. Şehrini listeden seçebilirsin.');
+    else if (s === 'hata') setUyari('Konum alınamadı. Telefonun konum servisi açık mı? Şehrini listeden de seçebilirsin.');
+  };
   return (
     <View style={[StyleSheet.absoluteFill, st.karsilama, { paddingBottom: ic.bottom + 24 }]}>
       <Cam opak yaricap={28} style={{ padding: 24, gap: 12, width: '100%', maxWidth: EN_GENIS - 40 }}>
         <Yazi k="yari" boy={22}>Neredesin?</Yazi>
         <Yazi boy={15.5} renk={t.soluk} style={{ lineHeight: 23 }}>Vakt-i Ezan, namaz vakitlerini, kıbleyi ve gökyüzünü hesaplamak için uygulama açıkken yaklaşık konumunu kullanır. Hesap telefonunda yapılır. Yer adını telefonunun harita servisi bulur; hava durumu için yalnızca en yakın şehrin adı gönderilir.</Yazi>
         {uyari ? <Yazi boy={14} renk={t.vurgu} style={{ lineHeight: 20 }}>{uyari}</Yazi> : null}
-        <Dugme ad="Konumumu kullan" style={{ marginTop: 6 }} onPress={async () => { if ((await konumuBul(true)) !== 'tamam') setUyari('Konum alınamadı. Şehrini listeden seçebilirsin.'); }} />
-        <Dugme ad="Şehrimi kendim seçeyim" ikincil onPress={() => { ayarla({ kurulum: true }); sehirSec(); }} />
+        <Dugme ad="Konumumu kullan" mesgul={mesgul} style={{ marginTop: 6 }} onPress={bul} />
+        <Dugme ad="Şehrimi kendim seçeyim" ikincil onPress={sehirSec} />
         <Pressable onPress={gizlilik} accessibilityRole="link" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: -10 }}>
           <Yazi k="orta" boy={14} renk={t.vurgu}>Gizlilik Politikası</Yazi>
         </Pressable>

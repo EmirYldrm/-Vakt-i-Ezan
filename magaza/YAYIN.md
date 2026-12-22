@@ -27,7 +27,9 @@ Test edenlere sorulacaklar (cevapları başvuruda kullanılır):
 
 | Konu | Durum |
 | --- | --- |
-| Hedef Android sürümü | API 36; 31 Ağustos 2026'dan beri istenen en düşük sürüm |
+| Hedef Android sürümü | API 36 (Android 16); 31 Ağustos 2026'dan beri yeni uygulama ve güncellemelerde istenen en düşük sürüm. API 37 için duyurulmuş tarih yok (22 Aralık 2026'da bakıldı) |
+| 16 KB bellek sayfası | 1 Şubat 2027'den sonra uymayan güncelleme yayınlanamaz. 671f7f9 derlemesindeki 26 arm64 kitaplığının hepsi uyumlu |
+| Android 16 büyük ekran | Tablette dikey kilit yok sayılır; ekranlar 1280×800 yatayda web önizlemesinde denendi |
 | Konum | Yalnızca yaklaşık ve uygulama açıkken. Arka plan konumu ve kesin konum kapalı, ek beyan gerekmez |
 | Tam vaktinde alarm | `SCHEDULE_EXACT_ALARM`, kullanıcı izniyle. `USE_EXACT_ALARM` yalnızca alarm ve takvim uygulamalarına açık olduğu için kaldırıldı |
 | Gizlilik politikası | Uygulamada ve `/gizlilik` adresinde. Play Console'da adresi gir |

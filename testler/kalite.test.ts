@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { KADEMELER, kademeBul, kareSay, YENI_SAYAC } from '../src/sahne/kalite';
+import { KADEMELER, kademeBul, kademeDene, kareSay, YENI_SAYAC } from '../src/sahne/kalite';
 
 /** Verilen kare sürelerini oynatır, toplam inilen kademeyi ve ilk inişe kadar geçen süreyi döndürür */
 function oynat(sure: (i: number) => number, ms: number, hiz = 30) {
@@ -26,4 +26,11 @@ test('her kademe bir öncekinden hafif', () => {
   yuk.forEach((y, i) => i && assert.ok(y < yuk[i - 1] * 0.6));
   assert.equal(kademeBul('oto', 9), KADEMELER.length - 1);
   assert.equal(kademeBul('yuksek', 3), 0);
+});
+test('düşen kalite üç gün sonra bir kademe yeniden denenir', () => {
+  const g = 86_400_000, simdi = 1_800_000_000_000;
+  assert.equal(kademeDene(2, simdi - 4 * g, simdi), 1);
+  assert.equal(kademeDene(2, simdi - 2 * g, simdi), 2);
+  assert.equal(kademeDene(0, 0, simdi), 0);
+  assert.equal(kademeDene(4, simdi + 90 * g, simdi), 3);   // saati ileri alınmış telefon takılı kalmaz
 });

@@ -17,7 +17,7 @@ const titre = (f: () => Promise<void>) => { f().catch(() => {}); };
 
 /** Zikir: yazılar manzaranın üstünde durur, ekranın her yerine dokunarak sayılır, tesbih taneleri parmakla birlikte akar */
 export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () => void }) {
-  useKeepAwake('zikir', { suppressDeactivateWarnings: true });
+  const uyanik = useUyanik();
   const { grup, tek, devam } = secim;
   const azHareket = useReducedMotion();
   const kayit = useZikir();
@@ -45,6 +45,7 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
 
   const say = (e?: GestureResponderEvent) => {
     if (an.current.sira >= liste.length || bekle.current) return;
+    uyanik.dokun();
     const n = an.current.sayi + 1, son = hedef > 0 && n >= hedef;
     zikirSay(1);
     ip.value = withTiming(n, { duration: azHareket ? 0 : 240, easing: Easing.out(Easing.cubic) });
@@ -72,6 +73,7 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
 
   return (
     <Animated.View entering={FadeIn.duration(700)} exiting={FadeOut.duration(350)} style={{ flex: 1 }}>
+      {uyanik.acik && !bitti && <UyanikTut />}
       <View pointerEvents="none" style={st.perde}>
         <Svg width="100%" height="100%">
           <Defs><LinearGradient id="zp" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#0a1226" stopOpacity={0.62} /><Stop offset="0.5" stopColor="#0a1226" stopOpacity={0.5} /><Stop offset="0.72" stopColor="#0a1226" stopOpacity={0.3} /><Stop offset="1" stopColor="#0a1226" stopOpacity={0.62} /></LinearGradient></Defs>
@@ -133,6 +135,17 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
     </Animated.View>
   );
 }
+
+/** Son dokunuştan sonra ekran bu kadar açık tutulur; telefon unutulursa kendi süresinde kapanır */
+const UYANIK_MS = 3 * 60_000;
+function useUyanik() {
+  const [acik, setAcik] = useState(true);
+  const z = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const dokun = useCallback(() => { clearTimeout(z.current); setAcik(true); z.current = setTimeout(() => setAcik(false), UYANIK_MS); }, []);
+  useEffect(() => { dokun(); return () => clearTimeout(z.current); }, [dokun]);
+  return { acik, dokun };
+}
+function UyanikTut() { useKeepAwake('zikir', { suppressDeactivateWarnings: true }); return null; }
 
 /** Uzun metin kaydırılabildiği için dokunuşu kendi alır; kısa metinde dokunuş arkadaki ekrana geçer */
 function Metin({ say, children }: { say?: (e: GestureResponderEvent) => void; children: ReactNode }) {

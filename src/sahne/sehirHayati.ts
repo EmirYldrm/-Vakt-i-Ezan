@@ -178,11 +178,11 @@ const saftaYol = (i: number) => {
 };
 const SAF = SAF_YER.map(([x, y], i) => ({ x, y, i: SAF_KIM[i], ...saftaYol(i) }));
 const KADIN_KIM = (['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k2', 'k1'] as const).map(kim);
-const revakYolu = (x: number, y: number): Nokta[] => [...KAPI.slice(0, -1), [566, 1770, 1], [604, 1668, 1], [592, 1618, 1], [x, y, 1]];
-const KADIN = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => { const x = 482 + 55 * (n >> 1) + 26 * (n % 2), y = 1606 - 20 * (n >> 1) + 13 * (n % 2); return { x, y, i: KADIN_KIM[n], ...gidis(revakYolu(x, y)) }; });
 const KAPIDAN: Nokta[] = [[998, 1606, 1], [948, 1642, 1], [926, 1672, 1]];
 const IMAM_YER: Nokta = [1052, 1712, 1], IMAM = kim('imam'), IMAM_YOL = gidis([...KAPIDAN, [990, 1696, 1], IMAM_YER]);
 const ICERI = [0, 1].map((n) => gidis([...(n ? [...BAHCE, [1062, 1886, 1], [1024, 1846, 1], [960, 1760, 1]] : [...KAPI, [690, 1828, 1], [840, 1760, 1]]) as Nokta[], ...ters(KAPIDAN).map((q): Nokta => [q[0], q[1], 1])]));
+/** Hanımlar caminin içinde kılar: yalnızca kapıya gidişleri ve çıkışları görünür */
+const KADIN_YOL = ICERI[0];
 
 type Safta = { x: number; y: number; i: number; g: Yol; d: Yol };
 /** Cemaatten biri: gelir, sünnetini kılar, kamette kalkar, imamla kılar, tesbihini çeker, dağılır */
@@ -233,18 +233,24 @@ const cemaat = (c: Cikti, vakit: number, a: number, cuma: boolean, t: number, ya
     else if (a >= bitis && a < kalk) otur(c, IMAM, x, y, -1, 1, t, 1, 0, 0.012);                                            // selamdan sonra cemaate döner
     else if (a >= kalk && a < kalk + son / v) yuru(c, IMAM, IMAM_YOL.d, (a - kalk) * v);
   }
-  for (let n = 0; n < KADIN.length; n++) cemaattenBiri(c, KADIN[n], n, KADIN.length, a, vakit, cuma, t, yagis);
+  // hanımlar kametten önce içeri girer, namaz ve tesbihattan sonra teker teker çıkar
+  const kamet = cuma ? HUTBE + 60 : NAMAZ[vakit][2], cikis = kamet + namazSuresi(cuma ? 2 : NAMAZ[vakit][1], FARZ_KIYAM) + 95, son = KADIN_YOL.g.u[KADIN_YOL.g.u.length - 1];
+  for (let n = 0; n < KADIN_KIM.length; n++) {
+    const i = KADIN_KIM[n], v = K[i].hiz * 1.12 * buyukluk(1900), g = a - (Math.min(kamet, 420) - 25 - (KADIN_KIM.length - 1 - n) * 32 - zar(n, vakit) * 10) + son / v, d = a - cikis - n * 11 - zar(n, 9) * 6;
+    if (g > 0 && g * v < son) yuru(c, i, KADIN_YOL.g, g * v, 0, 0, yagis);
+    else if (d > 0 && d * v < son) yuru(c, i, KADIN_YOL.d, d * v, 0, 0, yagis);
+  }
 };
 
 // ——— vakit içinde tek başına kılanlar
-const tekYer = (ad: (typeof KISILER)[number], x: number, y: number, tur: 'avlu' | 'son' | 'revak', sure: number, ofset: number, abdest: boolean) => {
+const tekYer = (ad: (typeof KISILER)[number], x: number, y: number, tur: 'avlu' | 'son' | 'icerde', sure: number, ofset: number, abdest: boolean) => {
   const son: Nokta = [x, y, 1];
-  const p: Nokta[] = tur === 'revak' ? revakYolu(x, y) : tur === 'son' ? [...KAPI, [840, 1760, 1], [926, 1672, 1], [948, 1642, 1], [980, 1618, 1], son] : [...KAPI, son];
-  return { i: kim(ad), x, y, sure, ofset, abdest, ...gidis(p), a: gidis([...KAPI, [652, 1786, 1]]), ad: yol([[652, 1786, 1], ...p.slice(tur === 'revak' ? -3 : tur === 'son' ? -4 : -1)]) };
+  const p: Nokta[] = tur === 'son' ? [...KAPI, [840, 1760, 1], [926, 1672, 1], [948, 1642, 1], [980, 1618, 1], son] : [...KAPI, son];
+  return { i: kim(ad), x, y, sure, ofset, abdest, icerde: tur === 'icerde', ...(tur === 'icerde' ? KADIN_YOL : gidis(p)), a: gidis([...KAPI, [652, 1786, 1]]), ad: yol([[652, 1786, 1], ...p.slice(tur === 'son' ? -4 : -1)]) };
 };
 export const TEKLER = [
-  tekYer('e4', 700, 1822, 'avlu', 430, 0, true), tekYer('e9', 884, 1752, 'avlu', 520, 190, false), tekYer('e6', 992, 1618, 'son', 610, 350, true), tekYer('k3', 510, 1604, 'revak', 470, 90, false),
-  tekYer('e8', 800, 1808, 'avlu', 560, 410, true), tekYer('k5', 594, 1580, 'revak', 590, 300, false), tekYer('e3', 1078, 1648, 'son', 680, 520, false), tekYer('k6', 650, 1566, 'revak', 640, 480, false), tekYer('e1', 960, 1786, 'avlu', 740, 230, false),
+  tekYer('e4', 700, 1822, 'avlu', 430, 0, true), tekYer('e9', 884, 1752, 'avlu', 520, 190, false), tekYer('e6', 992, 1618, 'son', 610, 350, true), tekYer('k3', 998, 1606, 'icerde', 470, 90, false),
+  tekYer('e8', 800, 1808, 'avlu', 560, 410, true), tekYer('k5', 998, 1606, 'icerde', 590, 300, false), tekYer('e3', 1078, 1648, 'son', 680, 520, false), tekYer('k6', 998, 1606, 'icerde', 640, 480, false), tekYer('e1', 960, 1786, 'avlu', 740, 230, false),
 ];
 /** Bu saatte tek başına namaz kılınır mı; kerahat vakitlerinde kimse durmaz. 0..1 */
 export const tekNamazOlasiligi = (s: number, v: SehirVakti) => {
@@ -277,6 +283,7 @@ const tekKilanlar = (c: Cikti, s: number, v: SehirVakti, t: number, hizli: boole
       w -= l2;
     }
     const rekat = zar(n, d + 7) < 0.55 ? 2 : 4, sure = namazSuresi(rekat, SUNNET_KIYAM);
+    if (p.icerde && w < sure + 26) continue;                    // hanımlar caminin içinde, görünmeden kılar
     if (w < sure) { kilan(c, p.i, p.x, p.y, namazDurusu(w, rekat, SUNNET_KIYAM), t, 1); continue; }
     w -= sure;
     if (w < 26) { kilan(c, p.i, p.x, p.y, KADE, t, 1); continue; }

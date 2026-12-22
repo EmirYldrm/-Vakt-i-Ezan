@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import React, { type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Switch, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useTema, YAZI } from '../tema';
 
 type Kalinlik = 'normal' | 'orta' | 'yari' | 'kalin';
@@ -59,12 +59,13 @@ export function Secenekler<T extends string | number>({ liste, deger, sec }: { l
     </View>
   );
 }
-export function Dugme({ ad, onPress, ikincil, style }: { ad: string; onPress: () => void; ikincil?: boolean; style?: StyleProp<ViewStyle> }) {
+/** mesgul: iş sürerken döner işaret gösterir ve ikinci kez basılmaz */
+export function Dugme({ ad, onPress, ikincil, mesgul, style }: { ad: string; onPress: () => void; ikincil?: boolean; mesgul?: boolean; style?: StyleProp<ViewStyle> }) {
   const t = useTema();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button"
+    <Pressable onPress={onPress} disabled={mesgul} accessibilityRole="button" accessibilityState={{ busy: !!mesgul, disabled: !!mesgul }} accessibilityLabel={ad}
       style={({ pressed }) => [st.dugme, { backgroundColor: ikincil ? t.ray : t.koyu ? '#f0cf92' : t.vurgu, opacity: pressed ? 0.8 : 1 }, style]}>
-      <Yazi k="yari" renk={ikincil ? t.yazi : t.koyu ? '#1b2440' : '#fff8ec'}>{ad}</Yazi>
+      {mesgul ? <ActivityIndicator color={ikincil ? t.yazi : t.koyu ? '#1b2440' : '#fff8ec'} /> : <Yazi k="yari" renk={ikincil ? t.yazi : t.koyu ? '#1b2440' : '#fff8ec'}>{ad}</Yazi>}
     </Pressable>
   );
 }

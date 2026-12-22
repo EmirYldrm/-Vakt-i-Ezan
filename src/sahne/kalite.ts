@@ -14,6 +14,9 @@ export const KADEMELER = [
 const SECILEN: Record<Exclude<Kalite, 'oto'>, number> = { yuksek: 0, dengeli: 1, tasarruf: 2 };
 export const kademeBul = (kalite: Kalite, oto: number) => Math.min(KADEMELER.length - 1, Math.max(0, kalite === 'oto' ? oto : SECILEN[kalite]));
 
+/** Telefon bir kez ısındı ya da başka uygulama yordu diye sahne sonsuza dek hafif kalmaz: üç günde bir üst kademe yeniden denenir */
+export const kademeDene = (oto: number, an: number, simdi: number) => (oto > 0 && Math.abs(simdi - an) > 3 * 86_400_000 ? oto - 1 : oto);
+
 export type Sayac = { bekle: number; sure: number; kare: number; gec: number; ust: number };
 /** Açılış ve kademe geçişinde ilk kareler doku yüklediği için sayılmaz */
 export const YENI_SAYAC: Sayac = { bekle: 1500, sure: 0, kare: 0, gec: 0, ust: 0 };

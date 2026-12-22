@@ -1,6 +1,5 @@
 import { Platform } from 'react-native';
-import { hesapAyari } from './hesapAyari';
-import { VAKIT_ADI, saatYaz, takvimGunu, vakitListesi } from '../vakit/durum';
+import { ANDROID_SINIRI, bildirimPlani, IOS_SINIRI } from './bildirimPlani';
 import type { Ayarlar } from './ayarlar';
 
 const KANAL = 'vakitler';
@@ -27,31 +26,46 @@ export async function tamVakitIste() {
   try { return (await (await modul()).requestExactAlarmPermissionsAsync()).granted; } catch { return false; }
 }
 
-let sira: Promise<void> = Promise.resolve();
-/** Yaklaşan vakitleri yeniden kurar. iOS en fazla 64 bekleyen bildirime izin verdiği için 60'la sınırlı. */
-export function bildirimleriKur(a: Ayarlar) {
+/** Uygulama ekrandayken de vakit bildirimi görünsün ve duyulsun; bu ayar olmadan telefon onu sessizce yutar */
+export async function bildirimiHazirla() {
   if (Platform.OS === 'web') return;
+  (await modul()).setNotificationHandler({
+    handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  });
+}
+
+let sira: Promise<void> = Promise.resolve();
+let sonIzin = '';
+const izinDurumu = async () => `${(await (await modul()).getPermissionsAsync()).granted}|${await tamVakitIzni()}`;
+
+/**
+ * Yaklaşan vakitleri kurar. Eskiler önce silinmez: aynı vakit aynı kimlikle üstüne yazılır, sonra fazlalar kaldırılır.
+ * Böylece iş yarıda kesilse bile telefon bildirimsiz kalmaz.
+ */
+export function bildirimleriKur(a: Ayarlar): Promise<void> {
+  if (Platform.OS === 'web') return Promise.resolve();
   sira = sira.then(async () => {
     const N = await modul();
-    await N.cancelAllScheduledNotificationsAsync();
-    if (!Object.values(a.bildirim).some(Boolean)) return;
-    if (!(await N.getPermissionsAsync()).granted) return;
-    const simdi = Date.now();
-    const liste = vakitListesi(takvimGunu(new Date(), a.konum.dilim), 30, a.konum, hesapAyari(a))
-      .filter((v) => a.bildirim[v.ad])
-      .map((v) => ({ ...v, zil: new Date(v.an.getTime() - a.bildirimOnce * 60_000) }))
-      .filter((v) => v.zil.getTime() > simdi + 5000)
-      .slice(0, 60);
-    for (const v of liste) {
-      const ad = VAKIT_ADI[v.ad];
+    sonIzin = await izinDurumu();
+    const acik = Object.values(a.bildirim).some(Boolean) && sonIzin.startsWith('true');
+    const plan = acik ? bildirimPlani(a, new Date(), Platform.OS === 'ios' ? IOS_SINIRI : ANDROID_SINIRI) : [];
+    const kalsin = new Set(plan.map((v) => v.kimlik));
+    for (const v of plan) {
+      if (v.zil.getTime() < Date.now() + 5000) continue;   // çalmak üzere: dokunulmaz
       await N.scheduleNotificationAsync({
-        content: {
-          title: a.bildirimOnce ? `${ad} vaktine ${a.bildirimOnce} dakika` : `${ad} vakti`,
-          body: `${a.konum.ad} için ${ad.toLocaleLowerCase('tr')} vakti ${saatYaz(v.an, a.konum.dilim)}`,
-          sound: true,
-        },
-        trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: v.zil, channelId: KANAL },
+        identifier: v.kimlik,
+        content: { title: v.baslik, body: v.metin, sound: true },
+        trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: v.zil, channelId: KANAL, delivery: a.kesinAlarm ? 'alarmClock' : 'bestEffort' },
       });
     }
+    for (const { identifier } of await N.getAllScheduledNotificationsAsync())
+      if (!kalsin.has(identifier)) await N.cancelScheduledNotificationAsync(identifier);
   }).catch((e) => console.warn('Bildirimler kurulamadı', e));
+  return sira;
+}
+
+/** Bildirim ya da tam vakit izni telefon ayarlarından değiştiyse bildirimler yeni izne göre kurulur */
+export async function izinDegistiyseKur(a: Ayarlar) {
+  if (Platform.OS === 'web' || !sonIzin) return;
+  try { if ((await izinDurumu()) !== sonIzin) await bildirimleriKur(a); } catch { /* bir sonraki dönüşte bakılır */ }
 }

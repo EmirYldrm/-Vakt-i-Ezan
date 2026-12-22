@@ -21,11 +21,17 @@ export type Ayarlar = {
   bildirim: Partial<Record<VakitAdi, boolean>>;
   /** Vakitten kaç dakika önce; 0 = tam vaktinde */
   bildirimOnce: number;
+  /** Android: telefonun çalar saat yöntemi; pil tasarrufu geciktiremez ama üstte saat simgesi görünür */
+  kesinAlarm: boolean;
+  /** Tanıtımdan sonra bildirim sorusu gösterildi */
+  bildirimSoruldu: boolean;
   ayModu: AyModu;
   hareket: boolean;
   kalite: Kalite;
   /** Otomatik kalitenin bu telefonda indiği kademe */
   otoKademe: number;
+  /** Kademenin en son değiştiği an (ms) */
+  otoKademeAn: number;
   gorunum: Gorunum;
   /** Manzara modunda ekran kendiliğinden kapanmasın */
   manzaraUyanik: boolean;
@@ -44,7 +50,7 @@ export type Ayarlar = {
 
 const VARSAYILAN: Ayarlar = {
   kurulum: false, gezgin: false, konum: ISTANBUL, otomatikKonum: false, yontem: 'diyanet', ikindiGolge: 1,
-  duzeltme: {}, bildirim: {}, bildirimOnce: 0, ayModu: 'herGece', hareket: true, kalite: 'oto', otoKademe: 0,
+  duzeltme: {}, bildirim: {}, bildirimOnce: 0, kesinAlarm: true, bildirimSoruldu: false, ayModu: 'herGece', hareket: true, kalite: 'oto', otoKademe: 0, otoKademeAn: 0,
   gorunum: VARSAYILAN_GORUNUM, manzaraUyanik: false, manzaraSayisi: 0,
   dogaSesi: 'kapali', sesDuzeyi: 'orta', ezanAni: true,
   hava: true, havaSahne: 'gercek', manzara: 'koy',
@@ -55,7 +61,10 @@ let durum = VARSAYILAN;
 const dinleyenler = new Set<() => void>();
 const abone = (f: () => void) => { dinleyenler.add(f); return () => { dinleyenler.delete(f); }; };
 
-export async function ayarlariYukle() {
+let yukleme: Promise<void> | undefined;
+/** Bir kez okunur: arka plan görevi, açık uygulamadaki yeni ayarların üstüne eskisini yazamaz */
+export const ayarlariYukle = () => (yukleme ??= oku());
+async function oku() {
   try {
     const ham = await AsyncStorage.getItem(ANAHTAR);
     if (ham) durum = ayarlariDenetle(JSON.parse(ham), VARSAYILAN);

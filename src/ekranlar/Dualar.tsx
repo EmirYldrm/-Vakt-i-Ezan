@@ -83,12 +83,12 @@ function Zikirler({ oneri, baslat }: { oneri: ZikirGrubu['id']; baslat: (s: Ziki
         {grup.sirali ? <Dugme ad="Başla" onPress={() => baslat({ grup })} />
           : <Dugme ad={`${grup.zikirler[yerelGun() % grup.zikirler.length].ad} ile başla`} onPress={() => baslat({ grup, tek: grup.zikirler[yerelGun() % grup.zikirler.length].id })} />}
         {yarimGrup && <Dugme ad={`Kaldığın yerden: ${yarimGrup.ad}`} ikincil onPress={() => baslat({ grup: yarimGrup, devam: true })} />}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} accessible accessibilityLabel={`Bugün ${bugun} zikir`}>
-          <Yazi boy={14} style={{ flex: 1 }}>{bugun ? <>Bugün <Yazi k="yari" boy={14}>{bugun}</Yazi> zikir</> : 'Bugün henüz başlamadın'}</Yazi>
-          {gunler.map((g, i) => {
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }} accessible accessibilityLabel={`Bugün ${bugun} zikir`}>
+          <Yazi boy={14} style={{ flexGrow: 1 }}>{bugun ? <>Bugün <Yazi k="yari" boy={14}>{bugun}</Yazi> zikir</> : 'Bugün henüz başlamadın'}</Yazi>
+          <View style={{ flexDirection: 'row', gap: 12 }}>{gunler.map((g, i) => {
             const n = kayit.gunler[gunYaz(g)] ?? 0, b = n ? 8 + Math.min(1, n / 200) * 10 : 5;
             return <View key={i} style={{ alignItems: 'center', gap: 4 }}><View style={{ width: 18, height: 18, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: b, height: b, borderRadius: b / 2, backgroundColor: n ? t.vurgu : t.ray }} /></View><Yazi k={i === 6 ? 'yari' : 'normal'} boy={11} renk={i === 6 ? t.yazi : t.soluk}>{GUN_HARFI[g.getDay()]}</Yazi></View>;
-          })}
+          })}</View>
         </View>
       </Cam>
       {ZIKIR_GRUPLARI.map((g) => (
