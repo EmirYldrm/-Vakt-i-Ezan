@@ -51,7 +51,8 @@ Arkadan öne: gök, güneş, ay ve yıldızlar → uzak bulutlar → yakın bulu
 
 1. Özgün görsel (9:16) `ARKAPLANLAR/` klasörüne konur. Bu klasör depoya gönderilmez.
 2. `araclar/11_manzara_maskesi.py` gökyüzünü ayırır: `IC` yapının içinden, `DIS` gökten geçen çizgilerdir. Çıktı gözle denetlenir.
-3. `araclar/12_manzara_hazirla.py` haritaları çıkarır: ağaçlar, su, ışıklar, havada donmuş çizili kuşların silinmesi, hareket edecek figürlerin kesilmesi.
+3. `araclar/14_gece_isiklari.py` içine gece yanacak pencereler, lambalar ve projektörle aydınlanan yüzeyler elle işaretlenir; tek başına da çalışır.
+   `araclar/12_manzara_hazirla.py` haritaları çıkarır ve sonunda onu çağırır: ağaçlar, su, havada donmuş çizili kuşların silinmesi, hareket edecek figürlerin kesilmesi.
 4. `manzaralar.ts` ve `manzaraDosyalari.ts` dosyalarına birer kayıt eklenir. `npm test` dosyaları, gölgelendiriciyi ve ekran ölçülerini denetler.
 5. `npx tsx araclar/sahne_hizi.ts` çizim yükünü varsayılan manzarayla karşılaştırır.
 

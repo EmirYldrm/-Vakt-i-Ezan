@@ -65,3 +65,22 @@ test('kelebek kalmadı', () => {
   const hepsi = fs.readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => fs.readFileSync(`src/${f}`, 'utf8')).join('');
   assert.doesNotMatch(hepsi, /kelebek/i);
 });
+test('gece ışıkları: her yeni manzarada lamba ve cam var, vapurun ışık katmanı tekneyle aynı ende', async () => {
+  const gerek = createRequire(path.resolve('node_modules/@shopify/react-native-skia/package.json'));
+  const yol = gerek.resolve('canvaskit-wasm/bin/full/canvaskit.js');
+  const kit = await gerek(yol)({ locateFile: (f: string) => path.join(path.dirname(yol), f) });
+  for (const k of yeniler) {
+    const r = kit.MakeImageFromEncoded(fs.readFileSync(`${klasor(k)}/harita.png`)), g = r.width(), y = r.height();
+    const p = r.readPixels(0, 0, { width: g, height: y, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Unpremul, colorSpace: kit.ColorSpace.SRGB });
+    let parlak = 0, zayif = 0;
+    for (let i = 1; i < p.length; i += 4) { if (p[i] > 128) parlak++; else if (p[i] > 25) zayif++; }
+    const n = g * y;
+    // ışık yalnızca işaretli yerlerdedir: sahnenin tamamına yayılmaz, yapı da karanlıkta kalmaz
+    assert.ok(parlak > 300 && parlak < n * 0.03, `${k} parlak ${parlak / n}`);
+    assert.ok(zayif > n * 0.01 && zayif < n * 0.4, `${k} zayıf ${zayif / n}`);
+    r.delete();
+  }
+  const { figur, atlas } = figurBilgisi('ortakoy');
+  assert.equal(figur!.isik[2], figur!.vapur[2]);
+  assert.ok(figur!.isik[3] > figur!.vapur[3] && figur!.isik[0] + figur!.isik[2] <= atlas![0]);
+});

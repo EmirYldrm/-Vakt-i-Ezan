@@ -334,8 +334,10 @@ half4 main(float2 p){
     // pencere ve kandil ışığı
     float alev=0.90+0.10*sin(t*2.1+floor(q.x*0.03)*1.7)*sin(t*1.3+floor(q.y*0.05));
 ${a.ton ? `// zayıf ışık yüzeyin kendi rengini açar (siyah siyah kalır), kuvvetli ışık kaynağın kendisidir
-    float isi=h.g*max(gece,kandil*0.75)*alev;
-    m+=mix(m*float3(4.6,3.1,1.5),float3(0.95,0.63,0.25),smoothstep(0.30,0.80,h.g))*isi;`
+    float kn=kandil*0.75;
+    // lambalar alacakaranlıkta yanar; duvarları aydınlatan zayıf ışık ancak hava karardıkça belli olur
+    float isi=h.g*max(1.0-pow(1.0-gece,4.0),kn)*alev;
+    m+=mix(m*float3(8.0,4.1,1.1)*gece,float3(0.95,0.63,0.25),smoothstep(0.30,0.80,h.g))*isi;`
     : 'm+=float3(1.0,0.66,0.26)*h.g*max(gece,kandil*0.75)*0.55*alev;'}
     // bacalardan tüten ince duman
     ${a.duman.map(([x, y, b]) => { const k = b / 170; return `{

@@ -14,6 +14,9 @@ function nokta(m: Manzara, o: Olcu, g: number, par: [number, number], gx: number
   return [o.x + gx * o.olcek + par[0] * k, o.y + (gy - m.ust) * o.olcek + par[1] * k];
 }
 
+/** Işıklar vaktin rengine boyanmaz */
+const KENDI_RENGI = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+
 /** Bir figürün atlasta kapladığı yer ve o andaki hali. `ayna`: aynalanmış kopyası, yalnızca sola giderken görünür */
 type Dilim =
   | { tur: 'yuru'; w: number; h: number; ayna: boolean; yol: [number, number, number, number]; sure: number; ofset: number; boy: number }
@@ -83,6 +86,13 @@ export function Figurler({ kare, m, olcu, g, kimlik, figur, renk, gece }: T & { 
     [...(m.yuruyen ?? [])].sort((p, q) => p.yol[1] - q.yol[1]).forEach((q) => { for (const ayna of [false, true]) ekle(q.f, ayna, (w, h) => ({ tur: 'yuru', w, h, ayna, ...q })); });
     return { dilim, kesit };
   }, [m, kimlik]);
+  const isik = useMemo(() => {
+    const b = figurBilgisi(kimlik), i = b.figur?.isik, v = m.vapur;
+    if (!i || !v) return null;
+    const [, , w, h] = b.figur![v.f];
+    // yansıma teknenin altına taştığı için kesit daha uzun, tutunma noktası aynı
+    return { dilim: [{ tur: 'vapur', w, h, ...v }] as Dilim[], kesit: [Skia.XYWHRect(i[0], i[1], i[2], i[3])] };
+  }, [m, kimlik]);
   const opaklik = m.balon ? Math.max(0, 1 - gece * 1.4) : 1;
   if (opaklik === 0) return null;
   const ortak = { kare, m, olcu, g, dilim, kesit, figur, renk };
@@ -90,6 +100,7 @@ export function Figurler({ kare, m, olcu, g, kimlik, figur, renk, gece }: T & { 
     <Group opacity={opaklik}>
       {m.tavaf && <Katman {...ortak} arka gizle={[...(m.onde ?? []), m.tavaf.kabe]} />}
       <Katman {...ortak} gizle={m.onde} />
+      {isik && gece > 0.02 && <Group opacity={1 - (1 - gece) ** 4}><Katman {...ortak} {...isik} renk={KENDI_RENGI} gizle={m.onde} /></Group>}
     </Group>
   );
 }
