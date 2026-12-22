@@ -41,6 +41,8 @@ export type Manzara = {
   onde?: Nokta[][];
   fiskiye?: [x: number, y: number, boy: number, en: number][];
   kuslar?: KusTuru[];
+  /** Halkı yaşayan manzara: insanlar, arabalar, cemaat (sehirHayati.ts) */
+  sehir?: boolean;
 };
 
 const F = figurler as unknown as Record<string, { ust: number; boy: number; figur?: Record<string, number[]>; atlas?: number[] }>;
@@ -121,8 +123,9 @@ export const MANZARALAR: Record<ManzaraKimligi, Manzara> = {
     kuslar: [{ x: 1050, y: 900, rx: 330, ry: 90, adet: 4, boy: 14, sure: 40 }],
   },
   kasaba: {
-    ad: 'Mahalle', yer: 'Anadolu', bolge: 'turkiye', ...olcu('kasaba'), ufuk: 890, taban: 1650, odak: 850, serefe: [1245, 1052, 46], yaprak: false,
+    ad: 'Yaşayan Mahalle', yer: 'Anadolu', bolge: 'turkiye', ...olcu('kasaba'), ufuk: 890, taban: 1650, odak: 850, serefe: [1245, 1052, 46], yaprak: false,
     kod: { golge: [250, 600], duman: bacalar('kasaba', [[152, 1195, 170], [72, 1932, 190], [1478, 1072, 110], [795, 2558, 190]]), su: { dalga: 4, akis: [-22, 40], parilti: 1.2, gok: 0.2, ust: y('kasaba', 1070), boy: 400 }, yer: y('kasaba', 1600), onBitki: false, bocek: false },
+    sehir: true,
     kuslar: [{ x: 900, y: 980, rx: 480, ry: 130, adet: 7, boy: 15, sure: 42 }],
   },
   kualalumpur: {

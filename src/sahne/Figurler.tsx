@@ -8,14 +8,14 @@ export type Olcu = { olcek: number; x: number; y: number };
 type T = { kare: SharedValue<Kare>; m: Manzara; olcu: Olcu; g: number };
 
 /** Özgün görseldeki bir noktanın o andaki ekran yeri; derinlik kayması gölgelendiricidekiyle aynıdır */
-function nokta(m: Manzara, o: Olcu, g: number, par: [number, number], gx: number, gy: number): [number, number] {
+export function nokta(m: Manzara, o: Olcu, g: number, par: [number, number], gx: number, gy: number): [number, number] {
   'worklet';
   const k = g * 0.030 * yakinlik(m, gy);
   return [o.x + gx * o.olcek + par[0] * k, o.y + (gy - m.ust) * o.olcek + par[1] * k];
 }
 
 /** Işıklar vaktin rengine boyanmaz */
-const KENDI_RENGI = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+export const KENDI_RENGI = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
 
 /** Bir figürün atlasta kapladığı yer ve o andaki hali. `ayna`: aynalanmış kopyası, yalnızca sola giderken görünür */
 type Dilim =

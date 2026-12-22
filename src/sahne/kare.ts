@@ -9,6 +9,10 @@ import type { CanliDegerler } from './Sahne';
 export type Kare = {
   t: number; par: [number, number]; ezan: number; kandil: number; onBoy: number;
   hava: [number, number, number, number]; havaEk: [number, number];
+  /** Günün saniyesi: saat gibi kendi akar, uygulamanın saatiyle ayrışınca ona uyar */
+  s: number; saatNo: number;
+  /** Gün hızlı izleniyor */
+  hizli: boolean;
 };
 
 /**
@@ -16,7 +20,7 @@ export type Kare = {
  * böylece sahne ekranın 60-120 Hz hızında değil, saniyede `hiz` kez çizilir. Hiçbir şey değişmediyse hiç çizilmez.
  */
 export function useKare(canli: CanliDegerler, hareket: boolean, hiz: number, olc: boolean, yavas: (kademe: number) => void) {
-  const kare = useSharedValue<Kare>({ t: 40, par: [0, 0], ezan: 99, kandil: 0, onBoy: 0, hava: [0, 0, 0, 0], havaEk: [0, 1] });
+  const kare = useSharedValue<Kare>({ t: 40, par: [0, 0], ezan: 99, kandil: 0, onBoy: 0, hava: [0, 0, 0, 0], havaEk: [0, 1], s: 43200, saatNo: -1, hizli: false });
   const son = useSharedValue(0);
   const sayac = useSharedValue(YENI_SAYAC);
   useEffect(() => { sayac.value = YENI_SAYAC; }, [hiz, olc, hareket, sayac]);
@@ -28,12 +32,15 @@ export function useKare(canli: CanliDegerler, hareket: boolean, hiz: number, olc
     if (gecen < aralik - 5) return;
     son.value = an;
     const e = kare.value;
+    const [saat, saatNo, hizli] = canli.saat.value;
+    const akan = hareket && hiz ? (e.s + Math.min(gecen, 100) / 1000) % 86400 : e.s;
     const y: Kare = {
       t: hareket && hiz ? e.t + Math.min(gecen, 100) / 1000 : e.t,
       par: hiz ? canli.par.value : [0, 0], ezan: canli.ezan.value, kandil: canli.kandil.value, onBoy: canli.onBoy.value,
       hava: canli.hava.value, havaEk: canli.havaEk.value,
+      s: saatNo !== e.saatNo && (hizli || e.saatNo < 0 || Math.abs(akan - saat) > 3 || !(hareket && hiz)) ? saat : akan, saatNo, hizli,
     };
-    if (y.t !== e.t || y.ezan !== e.ezan || y.kandil !== e.kandil || y.onBoy !== e.onBoy
+    if (y.t !== e.t || y.ezan !== e.ezan || y.kandil !== e.kandil || y.s !== e.s || y.onBoy !== e.onBoy
       || Math.abs(y.par[0] - e.par[0]) + Math.abs(y.par[1] - e.par[1]) > 0.002
       || y.hava.some((v, i) => v !== e.hava[i]) || y.havaEk.some((v, i) => v !== e.havaEk[i])) kare.value = y;
     if (olc && hareket && hiz) {

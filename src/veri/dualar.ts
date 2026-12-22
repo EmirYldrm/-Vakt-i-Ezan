@@ -78,8 +78,3 @@ export const DUALAR: { baslik: string; dualar: Dua[] }[] = [
     ],
   },
 ];
-export const ZIKIRLER = [
-  { ad: 'Sübhânallah', anlam: 'Allah her türlü eksiklikten uzaktır', hedef: 33 },
-  { ad: 'Elhamdülillâh', anlam: 'Hamd Allah’a mahsustur', hedef: 33 },
-  { ad: 'Allâhü ekber', anlam: 'Allah en büyüktür', hedef: 33 },
-];

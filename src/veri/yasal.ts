@@ -30,7 +30,7 @@ export const GIZLILIK: YasalMetin = {
       'Sunucumuz Cloudflare altyapısında çalışır. Cloudflare, hizmeti sunmak ve korumak için bağlantı bilgisini kendi kurallarına göre işleyebilir ve sunucuları yurt dışında olabilir.',
     ] },
     { b: 'Telefonunda kalanlar', p: [
-      'Ayarların, seçtiğin yer, son hava tahmini, bildirim ve widget takvimi yalnızca telefonunda tutulur. Uygulamayı silince bunlar da silinir.',
+      'Ayarların, seçtiğin yer, son hava tahmini, zikir sayıların, bildirim ve widget takvimi yalnızca telefonunda tutulur. Uygulamayı silince bunlar da silinir.',
       'Bildirimler telefonunda kurulur, bir sunucudan gönderilmez. Hareket ve pusula algılayıcıları yalnızca kıble yönü ve manzaranın derinliği için kullanılır; ölçümler saklanmaz.',
     ] },
     { b: 'Paylaşım ve güvenlik', p: ['Verini satmayız ve reklam için kimseyle paylaşmayız. Sunucumuzla bağlantı şifrelidir (HTTPS).', 'Uygulama mağazaları, kendi ayarlarına göre bize kimliğini göstermeyen çökme ve yükleme sayıları sunabilir.'] },

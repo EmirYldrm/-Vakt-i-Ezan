@@ -1,19 +1,24 @@
-import * as Haptics from 'expo-haptics';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 import { KitapIkon, OkIkon } from '../bilesenler/ikonlar';
-import { Cam, Secenekler, Yazi } from '../bilesenler/temel';
-import { useTema, YAZI } from '../tema';
+import { Cam, Dugme, GOLGE, Secenekler, Yazi } from '../bilesenler/temel';
+import { useZikir } from '../hizmet/zikir';
+import { gunYaz, sonYediGun } from '../hizmet/zikirDenetimi';
+import { useTema, USTYAZI, YAZI } from '../tema';
 import { AYETLER } from '../veri/ayetler';
-import { DUALAR, ZIKIRLER } from '../veri/dualar';
+import { DUALAR } from '../veri/dualar';
+import { ZIKIR_GRUPLARI, type ZikirGrubu } from '../veri/zikirler';
+import type { ZikirSecimi } from './ZikirEkrani';
 
-export const Dualar = React.memo(function Dualar() {
-  const [bolum, setBolum] = useState<'dua' | 'tesbih'>('dua');
+/** Zikirden dönünce aynı bölüm açık kalsın */
+let sonBolum: 'dua' | 'zikir' = 'dua';
+export const Dualar = React.memo(function Dualar({ oneri, baslat }: { oneri: ZikirGrubu['id']; baslat: (s: ZikirSecimi) => void }) {
+  const [bolum, setBolum] = useState<'dua' | 'zikir'>(sonBolum);
+  const degis = (b: 'dua' | 'zikir') => { sonBolum = b; setBolum(b); };
   return (
     <View style={{ flex: 1, gap: 12 }}>
-      <Cam style={{ padding: 5 }} yaricap={19}><Secenekler liste={[{ d: 'dua', ad: 'Dualar' }, { d: 'tesbih', ad: 'Tesbih' }]} deger={bolum} sec={setBolum} /></Cam>
-      {bolum === 'dua' ? <Liste /> : <Tesbih />}
+      <Cam style={{ padding: 5 }} yaricap={19}><Secenekler liste={[{ d: 'dua', ad: 'Dualar' }, { d: 'zikir', ad: 'Zikir' }]} deger={bolum} sec={degis} /></Cam>
+      {bolum === 'dua' ? <Liste /> : <Zikirler oneri={oneri} baslat={baslat} />}
     </View>
   );
 });
@@ -59,44 +64,69 @@ function Liste() {
   );
 }
 
-function Tesbih() {
+const GUN_HARFI = ['P', 'P', 'S', 'Ç', 'P', 'C', 'C'];
+function Zikirler({ oneri, baslat }: { oneri: ZikirGrubu['id']; baslat: (s: ZikirSecimi) => void }) {
   const t = useTema();
-  const [{ sira, sayi }, setS] = useState({ sira: 0, sayi: 0 });
-  const bitti = sira >= ZIKIRLER.length;
-  const z = ZIKIRLER[Math.min(sira, ZIKIRLER.length - 1)];
-  const R = 104;
-  const cevre = 2 * Math.PI * R;
-  const bas = () => {
-    if (bitti) return setS({ sira: 0, sayi: 0 });
-    const son = sayi + 1 >= z.hedef;
-    (son ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {});
-    setS(son ? { sira: sira + 1, sayi: 0 } : { sira, sayi: sayi + 1 });
-  };
+  const kayit = useZikir();
+  const [acik, setAcik] = useState<string | null>(null);
+  const grup = ZIKIR_GRUPLARI.find((g) => g.id === oneri)!;
+  const simdi = new Date(), gunler = sonYediGun(simdi), bugun = kayit.gunler[gunYaz(simdi)] ?? 0;
+  const yarim = kayit.yarim?.gun === gunYaz(simdi) ? kayit.yarim : null, yarimGrup = yarim && ZIKIR_GRUPLARI.find((g) => g.id === yarim.grup);
   return (
-    <View style={{ flex: 1, justifyContent: 'center' }}>
-      <Cam yaricap={28} style={{ alignItems: 'center', paddingVertical: 28, gap: 22 }}>
-        <View style={{ alignItems: 'center', gap: 5, paddingHorizontal: 20 }}>
-          <Yazi k="yari" boy={24}>{bitti ? 'Allah kabul etsin' : z.ad}</Yazi>
-          <Yazi boy={14.5} renk={t.soluk} style={{ textAlign: 'center' }}>{bitti ? 'Üç tesbihi de tamamladın' : z.anlam}</Yazi>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 14 }} style={{ borderRadius: 22 }}>
+      <Cam style={{ padding: 18, gap: 14 }}>
+        <View style={{ gap: 3 }}>
+          <Yazi k="orta" boy={13.5} renk={t.soluk}>Şimdi için</Yazi>
+          <Yazi k="yari" boy={21}>{grup.ad}</Yazi>
+          <Yazi boy={14.5} renk={t.soluk}>{grup.alt}</Yazi>
         </View>
-        <Pressable onPress={bas} accessibilityRole="button" accessibilityLabel={bitti ? 'Yeniden başla' : `${z.ad}, ${sayi}. Saymak için dokun`}
-          style={({ pressed }) => ({ width: 230, height: 230, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.975 : 1 }] })}>
-          <Svg width={230} height={230} viewBox="-115 -115 230 230" style={StyleSheet.absoluteFill}>
-            <Circle r={R - 9} fill={t.koyu ? 'rgba(10,20,42,0.45)' : 'rgba(255,255,255,0.45)'} />
-            <Circle r={R} fill="none" stroke={t.ray} strokeWidth={8} />
-            {(bitti || sayi > 0) && <Circle r={R} fill="none" stroke={t.vurgu} strokeWidth={8} strokeLinecap="round" strokeDasharray={`${cevre * (bitti ? 1 : sayi / z.hedef)} ${cevre * 2}`} transform="rotate(-90)" />}
-          </Svg>
-          {bitti ? <Yazi k="yari" boy={17} renk={t.vurgu}>Yeniden başla</Yazi> : (
-            <><Yazi k="kalin" boy={64} renk={t.vurgu} style={{ fontVariant: ['tabular-nums'], lineHeight: 74 }}>{sayi}</Yazi><Yazi boy={14} renk={t.soluk}>{z.hedef} içinden</Yazi></>
-          )}
-        </Pressable>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {ZIKIRLER.map((x, i) => <View key={x.ad} style={{ width: 34, height: 5, borderRadius: 3, backgroundColor: i < sira ? t.vurgu : t.ray }} />)}
+        {grup.sirali ? <Dugme ad="Başla" onPress={() => baslat({ grup })} />
+          : <Dugme ad={`${grup.zikirler[yerelGun() % grup.zikirler.length].ad} ile başla`} onPress={() => baslat({ grup, tek: grup.zikirler[yerelGun() % grup.zikirler.length].id })} />}
+        {yarimGrup && <Dugme ad={`Kaldığın yerden: ${yarimGrup.ad}`} ikincil onPress={() => baslat({ grup: yarimGrup, devam: true })} />}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} accessible accessibilityLabel={`Bugün ${bugun} zikir`}>
+          <Yazi boy={14} style={{ flex: 1 }}>{bugun ? <>Bugün <Yazi k="yari" boy={14}>{bugun}</Yazi> zikir</> : 'Bugün henüz başlamadın'}</Yazi>
+          {gunler.map((g, i) => {
+            const n = kayit.gunler[gunYaz(g)] ?? 0, b = n ? 8 + Math.min(1, n / 200) * 10 : 5;
+            return <View key={i} style={{ alignItems: 'center', gap: 4 }}><View style={{ width: 18, height: 18, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: b, height: b, borderRadius: b / 2, backgroundColor: n ? t.vurgu : t.ray }} /></View><Yazi k={i === 6 ? 'yari' : 'normal'} boy={11} renk={i === 6 ? t.yazi : t.soluk}>{GUN_HARFI[g.getDay()]}</Yazi></View>;
+          })}
         </View>
-        <Pressable onPress={() => setS({ sira: 0, sayi: 0 })} hitSlop={12} disabled={!sira && !sayi} accessibilityRole="button" style={{ opacity: !sira && !sayi ? 0 : 1 }}><Yazi k="orta" boy={14.5} renk={t.soluk}>Sıfırla</Yazi></Pressable>
       </Cam>
-    </View>
+      {ZIKIR_GRUPLARI.map((g) => (
+        <Cam key={g.id}>
+          <View style={st.baslik}>
+            <View style={{ flex: 1 }}><Yazi k="yari" boy={17}>{g.ad}</Yazi><Yazi boy={13} renk={t.soluk}>{g.alt}</Yazi></View>
+            {g.sirali && <Pressable onPress={() => baslat({ grup: g })} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${g.ad}: sırayla başla`} style={[st.sirayla, { backgroundColor: t.secili }]}><Yazi k="yari" boy={13.5} renk={t.vurgu}>Sırayla</Yazi></Pressable>}
+          </View>
+          {g.zikirler.map((z, i) => {
+            const a = acik === z.id, hedef = kayit.hedef[z.id] ?? z.sayi;
+            return (
+              <View key={z.id} style={i < g.zikirler.length - 1 && { borderBottomWidth: 1, borderBottomColor: t.cizgi }}>
+                <Pressable onPress={() => setAcik(a ? null : z.id)} accessibilityRole="button" accessibilityState={{ expanded: a }} style={st.satir}>
+                  <Yazi k={a ? 'yari' : 'orta'} boy={16} style={{ flex: 1 }}>{z.ad}</Yazi>
+                  <Yazi boy={13} renk={t.soluk}>{hedef ? `${hedef} kez` : 'Serbest'}</Yazi>
+                  <View style={a && { transform: [{ rotate: '180deg' }] }}><OkIkon renk={t.soluk} /></View>
+                </Pressable>
+                {a && (
+                  <View style={{ paddingHorizontal: 18, paddingBottom: 18, gap: 12 }}>
+                    <Yazi boy={25} style={{ fontFamily: YAZI.arapca, lineHeight: 48, textAlign: 'right', writingDirection: 'rtl' }}>{z.arapca}</Yazi>
+                    <Yazi k="orta" boy={15.5} style={{ lineHeight: 24 }}>{z.okunus}</Yazi>
+                    <Yazi boy={15} renk={t.soluk} style={{ lineHeight: 23 }}>{z.anlam}</Yazi>
+                    <View style={{ gap: 4, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: t.vurgu }}>
+                      <Yazi boy={14} style={{ lineHeight: 21 }}>{z.not}{z.sayi ? '' : ' Hadiste belirli bir sayı verilmez.'}</Yazi>
+                      <Yazi k="yari" boy={13} renk={t.vurgu}>{z.kaynak}</Yazi>
+                    </View>
+                    <Dugme ad="Zikre başla" onPress={() => baslat({ grup: g, tek: z.id })} />
+                  </View>
+                )}
+              </View>
+            );
+          })}
+        </Cam>
+      ))}
+      <Yazi boy={13} renk={USTYAZI} style={[GOLGE, { textAlign: 'center', lineHeight: 19, marginHorizontal: 12 }]}>Zikirlerin tamamı Sahîh-i Buhârî ve Sahîh-i Müslim’dendir. Açıklamalar hadislerin kısa özetidir.</Yazi>
+    </ScrollView>
   );
 }
 const st = StyleSheet.create({
-  ayet: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 }, satir: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18 } });
+  ayet: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 }, satir: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18 },
+  baslik: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 8 }, sirayla: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center' } });

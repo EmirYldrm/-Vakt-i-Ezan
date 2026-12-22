@@ -8,7 +8,7 @@ import { useFonts } from 'expo-font';
 import * as Haptics from 'expo-haptics';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useLongPressGesture, usePanGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import Animated, { Easing, SlideInDown, SlideOutDown, FadeIn, FadeOut, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -23,6 +23,7 @@ import { YasalPaneli, type YasalTur } from './bilesenler/YasalPaneli';
 import { AnaSayfa, BASLIK_YUKSEKLIGI, GOK_BOSLUGU } from './ekranlar/AnaSayfa';
 import { AyarlarEkrani } from './ekranlar/Ayarlar';
 import { Dualar } from './ekranlar/Dualar';
+import { ZikirEkrani, type ZikirSecimi } from './ekranlar/ZikirEkrani';
 import { GunuIzle } from './ekranlar/GunuIzle';
 import { Kible } from './ekranlar/Kible';
 import { Manzara } from './ekranlar/Manzara';
@@ -41,8 +42,9 @@ import { KADEMELER, kademeBul } from './sahne/kalite';
 import { MANZARA_KIMLIKLERI } from './sahne/manzaralar';
 import { Sahne } from './sahne/Sahne';
 import { ACIK, EN_GENIS, KOYU, OGLE, TemaBaglami, USTYAZI, useTema } from './tema';
-import { VAKIT_ADI, vakitDurumu } from './vakit/durum';
-import type { VakitAdi } from './vakit/hesap';
+import { gunAdi, saatYaz, VAKIT_ADI, vakitDurumu } from './vakit/durum';
+import { onerilenGrup } from './veri/zikirler';
+import { VAKITLER, type VakitAdi } from './vakit/hesap';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const SEKMELER = [
@@ -115,6 +117,7 @@ function Icerik() {
   const [izle, setIzle] = useState<Date | null>(null);
   const [manzara, setManzara] = useState(false);
   const [duzenle, setDuzenle] = useState(false);
+  const [zikir, setZikir] = useState<ZikirSecimi | null>(null);
   const [yasal, setYasal] = useState<YasalTur | null>(null);
   const gezgin = a.kurulum && !a.gezgin && !sehir;
   const gezginBitir = () => { ayarla({ gezgin: true }); setSekme('ana'); };
@@ -146,11 +149,12 @@ function Icerik() {
       if (manzara) { setManzara(false); return true; }
       if (duzenle) { setDuzenle(false); return true; }
       if (izle) { setIzle(null); return true; }
+      if (zikir) { setZikir(null); return true; }
       if (sekme !== 'ana') { setSekme('ana'); return true; }
       return false;
     });
     return () => s.remove();
-  }, [izle, sekme, manzara, duzenle, gezgin]);
+  }, [izle, sekme, manzara, duzenle, gezgin, zikir]);
 
   // Derinlik kayması: telefonun eğimi + manzara modunda parmakla sürükleme
   const aktif = useAktif();
@@ -230,7 +234,26 @@ function Icerik() {
   useEffect(() => { yaziGor.value = withTiming(manzara ? 0 : 1, { duration: manzara ? 1300 : 500, easing: Easing.inOut(Easing.quad) }); }, [manzara, yaziGor]);
   const onBoy = useSharedValue(0);
   useEffect(() => { onBoy.value = withTiming(manzara || izle ? 1 : 0, { duration: manzara ? 2600 : 700, easing: Easing.inOut(Easing.cubic) }); }, [manzara, izle, onBoy]);
-  const canli = useMemo(() => ({ par, ezan, kandil, onBoy, hava: havaDeger, havaEk }), [par, ezan, kandil, onBoy, havaDeger, havaEk]);
+  // Yaşayan mahalle: herkes günün saatine ve vakitlere göre davranır
+  const sehirVakti = useMemo(() => {
+    const e = VAKITLER.map((v) => { const [sa, dk] = saatYaz(d.bugun[v], konum.dilim).split(':').map(Number); return sa * 3600 + dk * 60; });
+    // kutup yazlarında yatsı gece yarısını aşabilir
+    for (let i = 1; i < e.length; i++) if (e[i] < e[i - 1]) e[i] = Math.min(86_000, e[i] + 86_400);
+    return { e, cuma: gunAdi(d.gun) === 'Cuma' };
+  }, [d.bugun, d.gun, konum.dilim]);
+  const saat = useSharedValue<[number, number, boolean]>([43_200, 0, false]);
+  const sonSaat = useRef({ an: 0, ms: 0, no: 0 });
+  useEffect(() => {
+    const simdiMs = Date.now(), o = sonSaat.current, hizli = !!izle && Math.abs(gokAn - o.an) > (simdiMs - o.ms) * 5;
+    const s = (((sehirVakti.e[2] + (gokAn - d.bugun.ogle.getTime()) / 1000) % 86_400) + 86_400) % 86_400;
+    const yaz = (h: boolean) => { sonSaat.current = { an: gokAn, ms: simdiMs, no: sonSaat.current.no + 1 }; saat.value = [s, sonSaat.current.no, h]; };
+    yaz(hizli);
+    // oynatma durdurulunca hayat kendi hızında sürer
+    if (!hizli) return;
+    const z = setTimeout(() => yaz(false), 300);
+    return () => clearTimeout(z);
+  }, [gokAn, sehirVakti, d.bugun, izle, saat]);
+  const canli = useMemo(() => ({ par, ezan, kandil, onBoy, hava: havaDeger, havaEk, saat }), [par, ezan, kandil, onBoy, havaDeger, havaEk, saat]);
   const yaziStil = useAnimatedStyle(() => ({ opacity: yaziGor.value }));
 
   // Görünüm düzenlenirken ekranın tamamı küçülür, seçenekler altında açılır; değişiklik canlı görülür
@@ -250,7 +273,7 @@ function Icerik() {
         <StatusBar style="light" hidden={manzara} animated />
         <GestureDetector gesture={hareketler}>
           <Animated.View collapsable={false} style={[st.ekran, ekranStil]} pointerEvents={duzenle ? 'none' : 'auto'}>
-            <Sahne manzara={SORGU_MANZARA ?? a.manzara} durum={gok} derinlik={kat} hareket={a.hareket && !azHareket} kademe={kademeBul(a.kalite, a.otoKademe)} arkada={(sekme !== 'ana' && sekme !== 'manzaralar') || sehir} olc={a.kalite === 'oto' && aktif && a.kurulum && !izle && !duzenle} yavas={hafiflet} ezanda={!!kutlama} ruzgar={ruzgar} bulut={a.gorunum.bulut} kuslar={a.gorunum.kuslar} ucusan={a.gorunum.ucusan} yagisli={hs.yagmur > 0.1 || hs.kar > 0.1} canli={canli}
+            <Sahne manzara={SORGU_MANZARA ?? a.manzara} durum={gok} derinlik={kat} hareket={a.hareket && !azHareket} kademe={kademeBul(a.kalite, a.otoKademe)} arkada={(sekme !== 'ana' && sekme !== 'manzaralar' && !zikir) || sehir} olc={a.kalite === 'oto' && aktif && a.kurulum && !izle && !duzenle} yavas={hafiflet} ezanda={!!kutlama} ruzgar={ruzgar} bulut={a.gorunum.bulut} kuslar={a.gorunum.kuslar} ucusan={a.gorunum.ucusan} yagisli={hs.yagmur > 0.1 || hs.kar > 0.1} canli={canli} sehirVakti={sehirVakti}
               tepeY={ustBosluk + BASLIK_YUKSEKLIGI + GOK_BOSLUGU / 2} />
             <Animated.View style={[{ flex: 1 }, yaziStil]} pointerEvents={manzara ? 'none' : 'auto'}
               accessibilityElementsHidden={manzara} importantForAccessibility={manzara ? 'no-hide-descendants' : 'auto'}>
@@ -259,13 +282,13 @@ function Icerik() {
               <View style={[st.icerik, { paddingTop: ustBosluk, paddingBottom: Math.max(ic.bottom, 14) }]}>
                 {izle ? (
                   <GunuIzle an={izle} setAn={(f) => setIzle((o) => (o ? f(o) : o))} d={d} gok={gok} kapat={() => setIzle(null)} />
-                ) : (
+                ) : zikir ? <ZikirEkrani secim={zikir} kapat={() => setZikir(null)} /> : (
                   <>
                     <View style={{ flex: 1 }}>
                       {sekme === 'ana' && <AnaSayfa an={an} d={d} hava={hava} gece={gok.gece > 0.5} konumAc={() => setSehir(true)} />}
                       {sekme === 'kible' && <Kible />}
                       {sekme === 'manzaralar' && <Manzaralar izle={manzarayaGec} />}
-                      {sekme === 'dualar' && <Dualar />}
+                      {sekme === 'dualar' && <Dualar oneri={onerilenGrup(d.simdiki, (an.getTime() - d.simdikiAn.getTime()) / 60_000)} baslat={setZikir} />}
                       {sekme === 'ayarlar' && (
                         <AyarlarEkrani konumAc={() => setSehir(true)} onizle={() => setIzle(new Date())} manzaraAc={manzarayaGec}
                           duzenle={() => { setSekme('ana'); setDuzenle(true); }}
@@ -285,7 +308,7 @@ function Icerik() {
             {manzara && <Manzara cik={() => setManzara(false)} />}
           </Animated.View>
         </GestureDetector>
-        {aktif && egimAcik && sekme === 'ana' && !sehir && <Egim hedef={egim} />}
+        {aktif && egimAcik && (sekme === 'ana' || !!zikir) && !sehir && <Egim hedef={egim} />}
         {aktif && a.dogaSesi !== 'kapali' && (
           <DogaSesi duzey={a.dogaSesi === 'acik' || manzara ? SES_KATSAYI[a.sesDuzeyi] * (kandilYansin ? 0.3 : 1) : 0} gece={gok.gece} ruzgar={ruzgar} />
         )}

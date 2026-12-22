@@ -56,6 +56,19 @@ Arkadan öne: gök, güneş, ay ve yıldızlar → uzak bulutlar → yakın bulu
 4. `manzaralar.ts` ve `manzaraDosyalari.ts` dosyalarına birer kayıt eklenir. `npm test` dosyaları, gölgelendiriciyi ve ekran ölçülerini denetler.
 5. `npx tsx araclar/sahne_hizi.ts` çizim yükünü varsayılan manzarayla karşılaştırır.
 
+### Yaşayan Mahalle
+
+`kasaba` manzarasındaki herkes günlük hayatını sürdürür. Kimin nerede ne yaptığını `src/sahne/sehirHayati.ts` yalnızca saatten ve o günün vakitlerinden hesaplar; `Sehir.tsx` çizer.
+Resimdeki donuk insanları `15_sehir_temizle.py` siler, hareketli halkı `16_sehir_halki.py` çizer. Yeniden üretmek için:
+
+1. `python araclar/15_sehir_temizle.py <geçici>/m/kasaba_temiz.png`
+2. `python araclar/12_manzara_hazirla.py <geçici> kasaba`
+3. `python araclar/16_sehir_halki.py`
+
+### Zikirler
+
+`src/veri/zikirler.ts` yalnızca Buhârî ve Müslim'de geçen zikirleri, kitap ve hadis numarasıyla tutar. Hadis sayı vermiyorsa `sayi: 0` yazılır, hedefi kişi seçer. Sayımlar yalnızca telefonda, son yedi gün için saklanır.
+
 ## Yayından önce
 
 - `npm run yayin` eksikleri söyler; adımlar ve mağaza formlarının cevapları `magaza/YAYIN.md` içindedir.

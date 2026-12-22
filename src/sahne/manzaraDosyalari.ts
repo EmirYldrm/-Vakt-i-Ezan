@@ -2,7 +2,7 @@ import type { Doku } from './gokyuzu';
 import type { ManzaraKimligi } from './manzaralar';
 
 /** `doku`: gökyüzü saydam manzara. Tek dosyaysa renkleri vakte göre gölgelendirici çevirir; köyün beş vakti ayrı boyanmıştır */
-export type ManzaraDosyasi = { doku: number | Record<Doku, number>; harita: number; ortu: number; figur?: number; kapak: number };
+export type ManzaraDosyasi = { doku: number | Record<Doku, number>; harita: number; ortu: number; figur?: number; halk?: number; kapak: number };
 export const DOSYALAR: Record<ManzaraKimligi, ManzaraDosyasi> = {
   koy: {
     doku: {
@@ -19,6 +19,6 @@ export const DOSYALAR: Record<ManzaraKimligi, ManzaraDosyasi> = {
   konya: { doku: require('../../assets/manzara/konya/manzara.webp'), harita: require('../../assets/manzara/konya/harita.png'), ortu: require('../../assets/manzara/konya/ortu.png'), kapak: require('../../assets/manzara/konya/kapak.webp') },
   kapadokya: { doku: require('../../assets/manzara/kapadokya/manzara.webp'), harita: require('../../assets/manzara/kapadokya/harita.png'), ortu: require('../../assets/manzara/kapadokya/ortu.png'), figur: require('../../assets/manzara/kapadokya/figur.webp'), kapak: require('../../assets/manzara/kapadokya/kapak.webp') },
   rize: { doku: require('../../assets/manzara/rize/manzara.webp'), harita: require('../../assets/manzara/rize/harita.png'), ortu: require('../../assets/manzara/rize/ortu.png'), kapak: require('../../assets/manzara/rize/kapak.webp') },
-  kasaba: { doku: require('../../assets/manzara/kasaba/manzara.webp'), harita: require('../../assets/manzara/kasaba/harita.png'), ortu: require('../../assets/manzara/kasaba/ortu.png'), kapak: require('../../assets/manzara/kasaba/kapak.webp') },
+  kasaba: { doku: require('../../assets/manzara/kasaba/manzara.webp'), harita: require('../../assets/manzara/kasaba/harita.png'), ortu: require('../../assets/manzara/kasaba/ortu.png'), halk: require('../../assets/manzara/kasaba/halk.webp'), kapak: require('../../assets/manzara/kasaba/kapak.webp') },
   kualalumpur: { doku: require('../../assets/manzara/kualalumpur/manzara.webp'), harita: require('../../assets/manzara/kualalumpur/harita.png'), ortu: require('../../assets/manzara/kualalumpur/ortu.png'), kapak: require('../../assets/manzara/kualalumpur/kapak.webp') },
 };

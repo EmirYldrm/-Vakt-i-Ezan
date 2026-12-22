@@ -13,6 +13,8 @@ import { KADEMELER } from './kalite';
 import { useKare, useYol, type Kare } from './kare';
 import { DOSYALAR } from './manzaraDosyalari';
 import { MANZARALAR, sahneOlculeri, type ManzaraKimligi } from './manzaralar';
+import { Sehir } from './Sehir';
+import type { SehirVakti } from './sehirHayati';
 import { tonMatrisi, vakitTonu } from './ton';
 
 /** Ön bitkilerin vakte göre rengi: her dokunun çayırının öğle dokusuna oranı */
@@ -20,7 +22,7 @@ const ON_RENK: Record<Doku, [number, number, number]> = {
   sabah: [1, 0.87, 0.85], ogle: [1, 1, 1], ikindi: [0.93, 0.83, 0.82], aksam: [0.93, 0.62, 0.55], gece: [0.34, 0.42, 0.77],
 };
 
-type Yuklu = { kimlik: ManzaraKimligi; efekt: SkRuntimeEffect; doku: SkImage | Record<Doku, SkImage>; harita: SkImage; ortu: SkImage; figur: SkImage | null };
+type Yuklu = { kimlik: ManzaraKimligi; efekt: SkRuntimeEffect; doku: SkImage | Record<Doku, SkImage>; harita: SkImage; ortu: SkImage; figur: SkImage | null; halk: SkImage | null };
 type Ortak = { yakin: SkImage; uzak: SkImage; on: SkImage };
 
 const hataYaz = (e: unknown) => { if (__DEV__) console.error('Manzara yüklenemedi', e); };
@@ -33,12 +35,12 @@ async function resim(kaynak: number) {
 /** Web'de require sayı değil nesne döndürdüğü için türe değil içeriğe bakılır */
 const besVakit = (d: number | Record<Doku, number>): d is Record<Doku, number> => typeof d === 'object' && 'ogle' in d;
 async function manzarayiYukle(kimlik: ManzaraKimligi): Promise<Yuklu> {
-  const { doku, harita, ortu, figur } = DOSYALAR[kimlik], m = MANZARALAR[kimlik], tek = !besVakit(doku);
+  const { doku, harita, ortu, figur, halk } = DOSYALAR[kimlik], m = MANZARALAR[kimlik], tek = !besVakit(doku);
   const dokular = !besVakit(doku) ? resim(doku)
     : Promise.all(Object.entries(doku).map(async ([k, v]) => [k, await resim(v)] as const)).then((l) => Object.fromEntries(l) as Record<Doku, SkImage>);
-  const [d, h, o, f] = await Promise.all([dokular, resim(harita), resim(ortu), figur ? resim(figur) : null]);
+  const [d, h, o, f, a] = await Promise.all([dokular, resim(harita), resim(ortu), figur ? resim(figur) : null, halk ? resim(halk) : null]);
   const efekt = Skia.RuntimeEffect.Make(sahneSksl({ ...m.kod, g: 1530, y: m.boy, ton: tek, kandilEn: m.serefe[2] }))!;
-  return { kimlik, efekt, doku: d, harita: h, ortu: o, figur: f };
+  return { kimlik, efekt, doku: d, harita: h, ortu: o, figur: f, halk: a };
 }
 /** Yalnızca seçili manzara bellekte durur. Yenisi bütünüyle hazır olana kadar eskisi ekranda kalır. */
 function useManzara(kimlik: ManzaraKimligi) {
@@ -87,6 +89,8 @@ export type CanliDegerler = {
   hava: SharedValue<[number, number, number, number]>;
   /** Fırtına ve bulut miktarı */
   havaEk: SharedValue<[number, number]>;
+  /** Günün saniyesi, her yenilenişte artan sıra, gün hızlı mı izleniyor */
+  saat: SharedValue<[number, number, boolean]>;
 };
 
 type Props = {
@@ -110,13 +114,15 @@ type Props = {
   /** Yağış varken kuşlar ve yapraklar saklanır */
   yagisli: boolean;
   canli: CanliDegerler;
+  /** Yaşayan mahalle için günün vakitleri */
+  sehirVakti: SehirVakti;
   /** Vakit yeni girdi: beyaz kuşlar havalanır */
   ezanda: boolean;
   /** Yayın en üst noktası: başlık kartının hemen altındaki boşluk */
   tepeY: number;
 };
 
-export const Sahne = React.memo(function Sahne({ manzara, durum, derinlik, hareket, kademe, arkada, olc, yavas, ruzgar, bulut, kuslar, ucusan, yagisli, canli, ezanda, tepeY }: Props) {
+export const Sahne = React.memo(function Sahne({ manzara, durum, derinlik, hareket, kademe, arkada, olc, yavas, ruzgar, bulut, kuslar, ucusan, yagisli, canli, sehirVakti, ezanda, tepeY }: Props) {
   const { width: g, height: y } = useWindowDimensions();
   const yuklu = useManzara(manzara);
   const ortak = useOrtak();
@@ -151,7 +157,10 @@ export const Sahne = React.memo(function Sahne({ manzara, durum, derinlik, harek
     ust: durum.ust, orta: durum.orta, alt: durum.alt, ufuk: durum.ufuk,
     bIsik: durum.bulutIsik, bGolge: durum.bulutGolge, gRenk: durum.gunesRenk,
   }), [g, y, olcu, cami, ton, durum, tepeY, ruzgar, bulut]);
-  const uniforms = useDerivedValue(() => ({ ...sabit, ...kare.value }), [sabit]);
+  const uniforms = useDerivedValue(() => {
+    const { t, par, ezan, kandil, onBoy, hava, havaEk } = kare.value;
+    return { ...sabit, t, par, ezan, kandil, onBoy, hava, havaEk };
+  }, [sabit]);
 
   // Geçiş yokken tek doku yeter; ikincisi boşuna açılıp ekran kartına taşınmaz
   const tek = yuklu && !('ogle' in yuklu.doku) ? (yuklu.doku as SkImage) : null;
@@ -182,6 +191,7 @@ export const Sahne = React.memo(function Sahne({ manzara, durum, derinlik, harek
           </Fill>
           {kuslar && !yagisli && durum.gece < 0.9 && <Kuslar kare={kare} g={g} ufukY={olcu.ufukY} opaklik={(1 - durum.gece) * 0.62} />}
           {yuklu.figur && !(m.balon && yagisli) && <Figurler key={`f-${kimlik}`} {...canlilar} kimlik={kimlik} figur={yuklu.figur} renk={renk} gece={durum.gece} />}
+          {m.sehir && yuklu.halk && <Sehir key={`h-${kimlik}`} {...canlilar} halk={yuklu.halk} renk={renk} gece={durum.gece} vakit={sehirVakti} yagis={yagisli} />}
           {m.fiskiye && <Fiskiyeler {...canlilar} gece={durum.gece} />}
           {kuslar && m.kuslar && !yagisli && durum.gece < 0.95 && <KusTurlari {...canlilar} gece={durum.gece} />}
           {ucusan && m.yaprak && !yagisli && durum.gece < 0.6 && <TacYapraklar kare={kare} g={g} y={y} opaklik={(1 - durum.gece) * 0.72} />}

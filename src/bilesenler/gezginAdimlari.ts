@@ -8,7 +8,7 @@ export const ADIMLAR: Adim[] = [
   { sekme: 'ana', baslik: 'Gökyüzü gerçek', metin: 'Güneş, ay ve ışık bulunduğun yerin saatine uyar. Ekrana uzun basarsan yazılar kaybolur, yalnızca manzara kalır.' },
   { sekme: 'kible', hedef: 'sekme-kible', baslik: 'Kıble', metin: 'Telefonu düz tutup yavaşça çevir. Kıbleye döndüğünde telefon titrer.' },
   { sekme: 'manzaralar', hedef: 'sekme-manzaralar', baslik: 'Manzaralar', metin: 'Arka planını buradan seç. Her manzara günün saatine ve havaya göre değişir.' },
-  { sekme: 'dualar', hedef: 'sekme-dualar', baslik: 'Dualar', metin: 'Namaz tesbihatı ve günlük dualar burada.' },
+  { sekme: 'dualar', hedef: 'sekme-dualar', baslik: 'Dualar', metin: 'Günlük dualar ve hadislerdeki zikirler burada.' },
   { sekme: 'ayarlar', hedef: 'sekme-ayarlar', baslik: 'Bildirimler ve görünüm', metin: 'Vakit bildirimlerini buradan açabilir, yazıları ve renkleri kendine göre ayarlayabilirsin.' },
 ];
 

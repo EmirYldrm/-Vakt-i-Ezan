@@ -115,6 +115,7 @@ for ad in sys.argv[2:] or SAHNE:
             kn = kis(np.minimum(t, 1 - t) * 12); im[y0:y1, x0:x1] = (pay * kn + im[y0:y1, x0:x1] * (1 - kn)).astype(np.uint8); continue
         im = doldur(im, kutu, kay, al)
     if ad == 'ortakoy': im, maske = ortakoy_onar(im, maske)
+    if ad == 'kasaba': im = cv2.imread(f'{S}/m/kasaba_temiz.png')     # önce: python araclar/15_sehir_temizle.py <geçici>/m/kasaba_temiz.png
     if 'vapur' in kesik: kesik['isik'] = I.vapur_isigi(kesik['vapur'])
     T = max(0, int(np.argmax((maske > .5).sum(1) > 2)) - 6); taban = c['taban']
     hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV).astype(np.float32); h, s, v = cv2.split(hsv); B, G, R = [im[..., i].astype(np.float32) for i in range(3)]
