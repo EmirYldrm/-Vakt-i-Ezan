@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test, { beforeEach } from 'node:test';
 import sunucu, { bellegiBosalt } from '../sunucu/src/index';
-import { ozet, uyarilar } from '../sunucu/src/izleme';
+import { KENDI_ISTEK, ozet, uyarilar } from '../sunucu/src/izleme';
 import { GRUP_SAYISI, grupNo, KIMLIKLER, metCevir, metKodu } from '../sunucu/src/met';
 import { BOS, DAKIKA, gun, GUN, SAAT, type Durum, type Ortam } from '../sunucu/src/ortam';
 
@@ -166,7 +166,7 @@ test('panel: oranı gösterir, gizli değerleri göstermez, dışarıdan gelen m
   const d = durum(o); d.sonHata = '<script>alert(1)</script>'; o.kayit.set('durum', JSON.stringify(d));
   const y = await sor(o, '/panel', giris(SIFRE)), h = await y.text();
   assert.equal(y.status, 200);
-  assert.match(h, /%42</); assert.match(h, /42\.000 \/ 100\.000/); assert.match(h, /10\.000/);
+  assert.match(h, /%42</); assert.match(h, /42\.000 \/ 100\.000/); assert.match(h, /9\.904/);
   assert.doesNotMatch(h, /<script|gizli|undefined|NaN|parolasi/);
   assert.match(y.headers.get('content-security-policy')!, /default-src 'none'/);
   assert.equal(y.headers.get('cache-control'), 'no-store');
@@ -223,4 +223,14 @@ test('sunucu: depoda gizli bilgi yok, kullanıcı kaydı kapalı', () => {
   assert.doesNotMatch(a, /SIFRE|ANAHTARI|HESAP_KIMLIGI|BILDIRIM_KONUSU|TELEGRAM|account_id/);
   for (const f of ['.gitignore', '.easignore']) assert.match(fs.readFileSync(f, 'utf8'), /\.dev\.vars/);
   for (const f of fs.readdirSync('sunucu/src')) assert.doesNotMatch(fs.readFileSync(`sunucu/src/${f}`, 'utf8'), /console\./, f);
+});
+
+test('sunucu: kendi yenileme çalışmaları kullanıcı sayılmaz', () => {
+  const an = Date.UTC(2026, 11, 23, 12);
+  const kisi = (istek: number) => ozet(ortam({ PAKET: 'ucretsiz' }), { ...BOS, kullanim: { '2026-12-22': { istek, hata: 0 } } }, an).kisi;
+  assert.equal(kisi(190), 0);
+  assert.equal(kisi(KENDI_ISTEK), 0);
+  assert.equal(kisi(KENDI_ISTEK + 300), 100);
+  const dakika = Number(/"crons": \["\d+-59\/(\d+) /.exec(fs.readFileSync('sunucu/wrangler.jsonc', 'utf8'))![1]);
+  assert.equal(KENDI_ISTEK, (24 * 60) / dakika);
 });

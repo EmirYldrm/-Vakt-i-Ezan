@@ -4,6 +4,8 @@ import { DAKIKA, gun, GUN, SAAT, sonGunler, type Durum, type Ortam } from './ort
 export const FIYAT = { ucretsizGun: 100_000, ucretliAy: 10_000_000, taban: 5, milyonBasi: 0.3 };
 /** Bir kullanıcı uygulamayı gün içinde açtıkça ortalama bu kadar sorar (en sık 3 saatte bir) */
 export const KISI_ISTEK = 3;
+/** Sunucunun havayı yenilemek için günde kendi çalışması (5 dakikada bir); Cloudflare bunları da sayar, kullanıcı değildir */
+export const KENDI_ISTEK = 288;
 
 export function ozet(o: Ortam, d: Durum, an: number) {
   const ucretli = o.PAKET === 'ucretli';
@@ -15,7 +17,7 @@ export function ozet(o: Ortam, d: Durum, an: number) {
   return {
     ucretli, bugun, dun, buAy, kullanilan, sinir, oran,
     ucret: ucretli ? FIYAT.taban + Math.max(0, Math.ceil((buAy - FIYAT.ucretliAy) / 1e6)) * FIYAT.milyonBasi : 0,
-    kisi: Math.round(dun / KISI_ISTEK),
+    kisi: Math.round(Math.max(0, dun - KENDI_ISTEK) / KISI_ISTEK),
     hal: oran >= 90 ? 'dolmak üzere' as const : oran >= 70 ? 'yaklaşıyor' as const : 'rahat' as const,
     olculdu: d.olcum > an - 2 * SAAT,
   };

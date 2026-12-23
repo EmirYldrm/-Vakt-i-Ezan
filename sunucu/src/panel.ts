@@ -44,7 +44,7 @@ ${d.olcum ? `<p class="b">%${u.oran < 10 ? u.oran.toFixed(1).replace('.', ',') :
 ${d.haberHatasi ? `<div class="u">Telefona uyarı gidemiyor: ${kacir(d.haberHatasi)}</div>` : ''}
 ${d.olcum && !u.olculdu ? `<div class="u">Ölçüm eskidi, oran güncel olmayabilir. ${kacir(d.olcumHatasi)}</div>` : ''}
 <h2>Son 14 gün</h2><svg viewBox="0 0 600 150" role="img" aria-label="Günlük istek sayıları">${gunler.map(cubuk).join('')}</svg>
-<table>${satir('Dün', `${tr(u.dun)} istek`)}${satir('Dünkü kullanıcı (tahmini)', tr(u.kisi))}${satir('Bu ay', `${tr(u.buAy)} istek`)}${satir('Bu ayın ücreti (tahmini)', `${u.ucret.toFixed(2).replace('.', ',')} $`)}${satir('Bugünkü hata', tr(d.kullanim[gun(an)]?.hata ?? 0))}</table>
+<table>${satir('Dün', `${tr(u.dun)} istek`)}${satir('Dünkü kullanıcı (kaba tahmin)', tr(u.kisi))}${satir('Bu ay', `${tr(u.buAy)} istek`)}${satir('Bu ayın ücreti (tahmini)', `${u.ucret.toFixed(2).replace('.', ',')} $`)}${satir('Bugünkü hata', tr(d.kullanim[gun(an)]?.hata ?? 0))}</table>
 <h2>Hava verisi</h2>
 <table>${satir('Güncel şehir', `${sehir} / ${KIMLIKLER.length}`)}${satir('MET Norway’e bugün', `${tr(met.istek)} istek`)}${satir('Başarısız olan', tr(met.hata))}${d.bekle > an ? satir('MET’e ara verildi', `${new Date(d.bekle).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' })}’e kadar`) : ''}</table>
 ${d.sonHata ? `<p class="s">Son hata: <code>${kacir(d.sonHata)}</code></p>` : ''}
