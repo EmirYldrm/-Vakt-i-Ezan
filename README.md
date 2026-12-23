@@ -1,5 +1,5 @@
 # Vakt-i Ezan: Android kurulum dosyası
 
-`Vakt-i-Ezan.apk` dosyasını telefona indirip aç. Kaynak kod: `main` dalı, c4cdccd.
+`Vakt-i-Ezan.apk` dosyasını telefona indirip aç. Kaynak kod: `main` dalı, fa89f99.
 
-SHA-256: `6b321f68fd7a6b87c9bc2b9b6cd973c92ed2f55a6aefc3dcb48e20867f86c24f`
+SHA-256: `fea7ac787bd77e8e4fc9640126eb1faf99ed8e65dd670f5b2043431ae3b57d9d`
