@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import halk from '../src/sahne/halk.json';
-import { BITTI, cemaatAni, FIGURLER, halkaSaatleri, KADE, kalabalik, KIYAM, namazDurusu, namazSuresi, RUKU, SECDE, sehirAni, tekNamazOlasiligi, type SehirVakti, type Yer } from '../src/sahne/sehirHayati';
+import { BITTI, cemaatAni, FIGURLER, halkaSaatleri, KADE, kalabalik, KIYAM, namazDurusu, namazSuresi, RUKU, SAF_ADEDI, SECDE, sehirAni, TEKLER, tekNamazOlasiligi, type SehirVakti, type Yer } from '../src/sahne/sehirHayati';
 
 const sa = (a: number, b = 0) => a * 3600 + b * 60;
 const ADLAR = Object.keys(halk);
@@ -9,7 +9,13 @@ const v: SehirVakti = { e: [sa(5, 20), sa(6, 45), sa(13, 5), sa(16, 30), sa(19, 
 const h = halkaSaatleri(v);
 const an = (s: number, t = 1000, ek: { yagis?: boolean; cuma?: boolean; gece?: number } = {}) => sehirAni(t, s, { ...v, cuma: !!ek.cuma }, h, ek.gece ?? 0, !!ek.yagis, false);
 const say = (l: Yer[], son: string) => l.filter((y) => ADLAR[y.f].endsWith(son)).length;
-const saftakiler = (l: Yer[]) => l.filter((y) => y.x > 740 && y.x < 1075 && y.y > 1700 && y.y < 1880 && y.k < 2);
+const NAMAZ = /\/(kiyam|ruku|secde|kade)$/;
+const kilanlar = (l: Yer[]) => l.filter((y) => NAMAZ.test(ADLAR[y.f]) && y.k < 2);
+/** Soldaki revağın, son cemaat yerinin ve serili halıların zemini */
+const solRevak = (y: Yer) => y.x > 445 && y.x < 700 && y.y < 1650 - 0.327 * (y.x - 450) && y.y > 1588 - 0.3 * (y.x - 450) - 2;
+const sonCemaat = (y: Yer) => y.x > 715 && y.x < 1140 && y.y < 1612 + 0.4 * (y.x - 850) && y.y > 1530 + 0.36 * (y.x - 790);
+const halida = (y: Yer) => [0, 1, 2, 3].some((r) => { const X = y.x - 950 + 55 * r, Y = y.y - 1698 - 29.5 * r, t = (X * 25 + Y * 45) / (150 * 25 + 65 * 45), u = (Y - 65 * t) / 25; return t > 0 && t < 1 && u > 0 && u <= 1; });
+const SAFLAR = SAF_ADEDI.revak + SAF_ADEDI.hali;
 
 test('rekâtlar doğru sırayla kılınır: kıyam, rükû, iki secde, ikinci ve son rekâtta oturuş', () => {
   for (const rekat of [2, 3, 4]) {
@@ -21,20 +27,28 @@ test('rekâtlar doğru sırayla kılınır: kıyam, rükû, iki secde, ikinci ve
     assert.deepEqual(sira.slice(-2), [KADE, BITTI]);
   }
 });
-test('cemaat kametle ayağa kalkar, imamla birlikte aynı rüknü eda eder', () => {
+test('cemaat kametle ayağa kalkar, hep birlikte aynı rüknü eda eder', () => {
   const kamet = v.e[2] + 480;
-  assert.ok(saftakiler(an(kamet - 40)).length >= 18);
+  assert.ok(kilanlar(an(kamet - 40)).length >= SAFLAR - 3);
   for (const [u, ad] of [[15, '/kiyam'], [32, '/ruku'], [42, '/secde']] as const) {
-    const l = saftakiler(an(kamet + u));
-    assert.equal(l.length, 21, `${ad}: 20 kişi ve imam`);
+    const l = kilanlar(an(kamet + u));
+    assert.equal(l.length, SAFLAR, ad);
     assert.ok(l.every((y) => ADLAR[y.f].endsWith(ad)), ad);
   }
-  assert.ok(saftakiler(an(kamet + 1000)).length <= 2, 'namazdan sonra dağılırlar');
+  assert.ok(kilanlar(an(kamet + 1000)).length <= 2, 'namazdan sonra dağılırlar');
 });
-test('her vakit cemaatle kılınır, yağmurda avluda saf kurulmaz', () => {
+test('her vakit iki revak da dolar, birkaç kişi halıda kılar; yağmurda halılar boş kalır', () => {
   for (const [i, bekle] of [[0, 600], [2, 480], [3, 480], [4, 180], [5, 480]]) {
-    assert.ok(say(saftakiler(an(v.e[i] + bekle + 12)), '/kiyam') === 21, `vakit ${i}`);
-    assert.equal(say(saftakiler(an(v.e[i] + bekle + 12, 1000, { yagis: true })), '/kiyam'), 0);
+    const l = kilanlar(an(v.e[i] + bekle + 12)), y = kilanlar(an(v.e[i] + bekle + 12, 1000, { yagis: true }));
+    assert.deepEqual([l.filter(solRevak).length, l.filter(sonCemaat).length, l.filter(halida).length], [15, 15, SAF_ADEDI.hali], `vakit ${i}`);
+    assert.deepEqual([y.filter(solRevak).length, y.filter(sonCemaat).length, y.length], [15, 15, SAF_ADEDI.revak], `yağmurda ${i}`);
+  }
+});
+test('namaz yalnızca revaklarda ve serili halılarda kılınır; şadırvanın çevresi boştur, imam dışarıda görünmez', () => {
+  for (const p of TEKLER) if (!p.icerde) assert.ok([solRevak, sonCemaat, halida].some((f) => f(p as unknown as Yer)), `${p.x},${p.y}`);
+  for (const cuma of [false, true]) for (let s = 0; s < 86400; s += 41) for (const y of kilanlar(an(s, s * 1.37, { cuma }))) {
+    assert.ok(solRevak(y) || sonCemaat(y) || halida(y), `${s} ${ADLAR[y.f]} ${y.x},${y.y}`);
+    assert.ok(!ADLAR[y.f].startsWith('imam'), 'imam içeride kıldırır');
   }
 });
 test('hanımlar dışarıda namaz kılmaz: camiye girerken ve çıkarken görünür, namazda görünmezler', () => {
@@ -51,10 +65,12 @@ test('hanımlar dışarıda namaz kılmaz: camiye girerken ve çıkarken görün
     }
   }
 });
-test('cumada hutbe dinlenir: imam ayakta cemaate dönük, cemaat oturur', () => {
-  const l = saftakiler(an(v.e[2] + 520, 1000, { cuma: true }));
-  assert.ok(say(l, '/kade') >= 18);
-  assert.equal(l.filter((y) => ADLAR[y.f].startsWith('imam/fd')).length, 1);
+test('cumada hutbe oturarak dinlenir', () => {
+  const l = kilanlar(an(v.e[2] + 520, 1000, { cuma: true }));
+  assert.ok(say(l, '/kade') >= SAFLAR - 2);
+});
+test('avluda hanımlar sohbet halkası kurmaz', () => {
+  for (let s = 0; s < 86400; s += 53) for (const y of an(s, s)) if (y.k < 2 && y.y < 1900) assert.ok(!/^(k\d|nine)\/o/.test(ADLAR[y.f]), `${s}`);
 });
 test('kerahat vakitlerinde kimse namaza durmaz, vakit içinde tek tük kılınır', () => {
   for (const s of [v.e[1] + 60, v.e[1] + 2400, v.e[2] - 600, v.e[4] - 900]) {
@@ -79,22 +95,23 @@ test('gündüz sokak canlı, gece ıssız; kimse yerinde donup kalmaz', () => {
   assert.ok(kalabalik(sa(18), v) > 0.9 && kalabalik(sa(2), v) < 0.1);
   for (const s of [sa(10), sa(17), sa(21), sa(3)]) {
     const a = an(s, 500).map((y) => `${y.f},${y.x.toFixed(2)},${y.y.toFixed(2)},${y.a.toFixed(4)}`), b = new Set(an(s + 2, 502).map((y) => `${y.f},${y.x.toFixed(2)},${y.y.toFixed(2)},${y.a.toFixed(4)}`));
-    const donuk = a.filter((q) => b.has(q) && !/^(rahle|semsiye)/.test(ADLAR[+q.split(',')[0]]) && !/kedi|tekir|kopek|guvercin/.test(ADLAR[+q.split(',')[0]]));
+    const donuk = a.filter((q) => b.has(q) && !/^(rahle|semsiye)/.test(ADLAR[+q.split(',')[0]]) && !/kedi|tekir|kopek|guvercin|\/(secde|ruku)$/.test(ADLAR[+q.split(',')[0]]));
     assert.deepEqual(donuk.map((q) => ADLAR[+q.split(',')[0]]), []);
   }
 });
-test('arabalar çarpışmaz ve yaya geçidinden geçenin üstüne gelmez', () => {
-  let karsilasma = 0;
+test('yol tek yöndür: arabalar art arda gider, çarpışmaz, geçitteki yayaya yol verir', () => {
+  let araba_ = 0, once: Yer[] = [];
   for (let t = 0; t < 52 * 24; t += 0.25) {
-    const l = an(sa(17), t), araba = l.filter((y) => ADLAR[y.f].startsWith('araba') && y.x > -115);   // ekranın dışındakiler sayılmaz
-    for (let i = 0; i < araba.length; i++) for (let j = i + 1; j < araba.length; j++) {
-      const a = araba[i], b = araba[j], dx = (b.x - a.x), dy = (b.y - a.y), boyuna = Math.abs(dx * 0.79 + dy * 0.62), enine = Math.abs(-dx * 0.62 + dy * 0.79);
-      if (boyuna < 170) { karsilasma++; assert.ok(enine > 90, `t=${t} ${boyuna} ${enine}`); }
-    }
+    const l = an(sa(17), t), araba = l.filter((y) => ADLAR[y.f].startsWith('araba'));
+    araba_ += araba.length;
+    for (let i = 0; i < araba.length; i++) for (let j = i + 1; j < araba.length; j++) assert.ok(Math.hypot(araba[i].x - araba[j].x, araba[i].y - araba[j].y) > 300, `t=${t}`);
+    // hiçbiri geri gelmez: her arabanın az önceki yeri kendisinin sol yukarısındadır
+    if (t) for (const a of araba) if (a.x > 0) assert.ok(once.some((b) => b.f === a.f && b.x <= a.x + 0.01 && b.y <= a.y + 0.8 && a.x - b.x < 40), `t=${t} ${a.x}`);
+    once = araba;
     const nine = l.find((y) => ADLAR[y.f].startsWith('nine/') && y.x > 352 && y.x < 545 && y.y > 2085 && y.y < 2212);
     if (nine) for (const a of araba) assert.ok(Math.hypot(a.x - nine.x, a.y - 30 - nine.y) > 120, `geçitte t=${t}`);
   }
-  assert.ok(karsilasma > 0, 'iki yönde de araba var');
+  assert.ok(araba_ > 500, 'yolda araba var');
 });
 test('yolda yürüyenler sıçramaz, sayılar her saatte geçerlidir', () => {
   for (let s = 0; s < 86400; s += 311) for (const yagis of [false, true]) {
@@ -103,10 +120,10 @@ test('yolda yürüyenler sıçramaz, sayılar her saatte geçerlidir', () => {
     for (const y of l) assert.ok(FIGURLER[y.f] && Number.isFinite(y.x + y.y + y.s + y.a + y.z) && y.s > 0.2 && y.s < 9 && y.k >= 0 && y.k < 4, `${s} ${ADLAR[y.f]}`);
   }
   // cemaatten birinin gelişi, namazı ve dönüşü kesintisizdir
-  const iz = (s: number) => saftakiler(an(s)).map((y) => [y.x, y.y]);
+  const iz = (s: number) => an(s).filter((y) => y.k < 2 && y.x > 480 && y.x < 1070 && y.y < 1850 && /^e/.test(ADLAR[y.f])).map((y) => [y.x, y.y]);
   for (let s = v.e[2] + 100; s < v.e[2] + 1000; s += 0.5) {
     const once = an(s).map((y) => [y.x, y.y]), sonra = iz(s + 0.5);
-    for (const [x, y] of sonra) if (x > 780 && x < 1040 && y > 1712 && y < 1850) assert.ok(once.some(([a, b]) => Math.hypot(a - x, b - y) < 34), `s=${s} ${x},${y}`);
+    for (const [x, y] of sonra) if (Math.hypot(x - 986, y - 1609) > 40) assert.ok(once.some(([a, b]) => Math.hypot(a - x, b - y) < 34), `s=${s} ${x},${y}`);
   }
 });
 test('hızlı izlemede namaz vakti görülebilecek kadar uzar', () => {

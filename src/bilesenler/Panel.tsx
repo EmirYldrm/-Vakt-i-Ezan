@@ -1,12 +1,12 @@
 import React, { useMemo, useRef, type ReactNode } from 'react';
-import { Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EN_GENIS, TemaBaglami, useTema } from '../tema';
 import type { IkonAdi } from './ikonlar';
 import { Cam, IkonDugme, IkonKutu, Yazi } from './temel';
 
-/** Alttan açılan panel. Başlığından aşağı çekince, boşluğa ya da çarpıya dokununca kapanır; `geri` verilirse bir önceki sayfaya döner */
-export function Panel({ acik, kapat, geri, ikon, baslik, children }: { acik: boolean; kapat: () => void; geri?: () => void; ikon?: IkonAdi; baslik: string; children: ReactNode }) {
+/** Alttan açılan panel. Başlığından aşağı çekince, boşluğa ya da çarpıya dokununca kapanır; `geri` verilirse bir önceki sayfaya döner, `klavye` verilirse klavye açılınca üstüne çıkar */
+export function Panel({ acik, kapat, geri, ikon, baslik, klavye, children }: { klavye?: boolean; acik: boolean; kapat: () => void; geri?: () => void; ikon?: IkonAdi; baslik: string; children: ReactNode }) {
   const kapatRef = useRef(kapat);
   kapatRef.current = kapat;
   const cek = useMemo(() => PanResponder.create({
@@ -18,7 +18,7 @@ export function Panel({ acik, kapat, geri, ikon, baslik, children }: { acik: boo
   return (
     <Modal visible={acik} transparent animationType="slide" onRequestClose={geri ?? kapat} statusBarTranslucent navigationBarTranslucent>
       <TemaBaglami.Provider value={t}>
-        <View style={st.yer}>
+        <KeyboardAvoidingView behavior="padding" enabled={!!klavye} style={st.yer}>
           <Pressable style={{ flex: 1, width: '100%', minHeight: ic.top + 40 }} onPress={kapat} accessibilityLabel="Kapat" />
           <Cam opak yaricap={28} style={st.panel}>
             <View {...cek.panHandlers}>
@@ -31,7 +31,7 @@ export function Panel({ acik, kapat, geri, ikon, baslik, children }: { acik: boo
             </View>
             <View style={{ flexShrink: 1, paddingBottom: ic.bottom }}>{children}</View>
           </Cam>
-        </View>
+        </KeyboardAvoidingView>
       </TemaBaglami.Provider>
     </Modal>
   );

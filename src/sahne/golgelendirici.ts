@@ -24,8 +24,8 @@ export type SahneKod = {
   onBitki: boolean;
   /** Polen ve ateş böcekleri */
   bocek: boolean;
-  /** Şerefe kandillerinin yarı genişliği */
-  kandilEn: number;
+  /** Şerefe şerefe kandiller: ana şerefeye göre yerleri (görsel pikseli) ve ışıklarının büyüklüğü */
+  kandil: { boy: number; yer: [number, number][] }[];
   /** Renkler vakte göre burada dönüştürülür; hazır vakit dokuları olan manzarada gerekmez */
   ton: boolean;
 };
@@ -140,6 +140,13 @@ float tane(float2 p,float s,float hiz,float r,float yog){
   return exp(-d*d*1.3)*(0.6+0.4*hash(id+9.0));
 }
 
+// şerefedeki tek kandil: d ışığın büyüklüğüne bölünmüş uzaklık
+float3 kandilIsigi(float2 d,float fi,float karanlik){
+  float r=length(d); if(r>42.0||kandil<0.003) return float3(0.0);
+  float yan=smoothstep(fi*0.62+0.4,fi*0.62+0.95,ezan)*kandil*(0.92+0.08*sin(t*2.3+fi*1.9));
+  float parla=exp(-pow((ezan-fi*0.62-0.95)*1.6,2.0));      // tutuşurken bir an daha parlak
+  return (float3(1.0,0.95,0.80)*exp(-r*r*0.75)*1.1+float3(1.0,0.66,0.28)*(exp(-r*0.42)*0.30+exp(-r*0.12)*(0.05+0.05*karanlik)))*yan*(1.0+parla*1.2);
+}
 half4 main(float2 p){
   float gen=res.x;
   float kap=hava.x; float acik=1.0-kap;
@@ -366,16 +373,9 @@ ${a.ton ? `// zayıf ışık yüzeyin kendi rengini açar (siyah siyah kalır), 
   // ---- ezan vakti: şerefede sırayla yanan kandiller ve camiden yayılan ışık halesi
   if(kandil>0.003){
     float b=gen/390.0; float2 c=p-cami-kayma*${s(a.ton ? 0.30 : 0.36)};
-    if(abs(c.x)<70.0*b&&abs(c.y)<60.0*b){
-      for(int i=0;i<7;i++){
-        float fi=float(i); float u=fi/3.0-1.0;
-        float yan=smoothstep(fi*0.62+0.4,fi*0.62+0.95,ezan)*kandil;
-        float2 d=c-float2(u*${s(a.kandilEn)},${s(a.kandilEn / 8)}*(1.0-u*u))*olcek;
-        float r=length(d)/b; float n=0.92+0.08*sin(t*2.3+fi*1.9);
-        float parla=exp(-pow((ezan-fi*0.62-0.95)*1.6,2.0));      // tutuşurken bir an daha parlak
-        col+=(float3(1.0,0.95,0.80)*exp(-r*r*0.75)*1.1+float3(1.0,0.66,0.28)*(exp(-r*0.42)*0.30+exp(-r*0.12)*(0.05+0.05*gece)))*yan*n*(1.0+parla*1.2);
-      }
-    }
+${a.kandil.map(({ boy, yer }) => { const [x0, y0] = yer[0], [x1, y1] = yer[6], X = (x0 + x1) / 2, Y = (y0 + y1) / 2; return `    if(abs(c.x-(${s(X)})*olcek)<${s((x1 - x0) / 2)}*olcek+40.0*b&&abs(c.y-(${s(Y)})*olcek)<20.0*olcek+40.0*b){
+${yer.map(([x, y], i) => `      col+=kandilIsigi((c-float2(${s(x)},${s(y)})*olcek)/(b*${s(boy)}),${s(i)},gece);`).join('\n')}
+    }`; }).join('\n')}
     if(ezan<16.0){
       float r=length(c)/gen;
       float guc=smoothstep(0.3,3.5,ezan)*(1.0-smoothstep(8.0,15.5,ezan));

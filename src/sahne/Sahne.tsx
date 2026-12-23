@@ -12,7 +12,7 @@ import { sahneSksl } from './golgelendirici';
 import { KADEMELER } from './kalite';
 import { useKare, useYol, type Kare } from './kare';
 import { DOSYALAR } from './manzaraDosyalari';
-import { MANZARALAR, sahneOlculeri, type ManzaraKimligi } from './manzaralar';
+import { kandiller, MANZARALAR, sahneOlculeri, type ManzaraKimligi } from './manzaralar';
 import { Sehir } from './Sehir';
 import type { SehirVakti } from './sehirHayati';
 import { tonMatrisi, vakitTonu } from './ton';
@@ -39,7 +39,7 @@ async function manzarayiYukle(kimlik: ManzaraKimligi): Promise<Yuklu> {
   const dokular = !besVakit(doku) ? resim(doku)
     : Promise.all(Object.entries(doku).map(async ([k, v]) => [k, await resim(v)] as const)).then((l) => Object.fromEntries(l) as Record<Doku, SkImage>);
   const [d, h, o, f, a] = await Promise.all([dokular, resim(harita), resim(ortu), figur ? resim(figur) : null, halk ? resim(halk) : null]);
-  const efekt = Skia.RuntimeEffect.Make(sahneSksl({ ...m.kod, g: 1530, y: m.boy, ton: tek, kandilEn: m.serefe[2] }))!;
+  const efekt = Skia.RuntimeEffect.Make(sahneSksl({ ...m.kod, g: 1530, y: m.boy, ton: tek, kandil: kandiller(m) }))!;
   return { kimlik, efekt, doku: d, harita: h, ortu: o, figur: f, halk: a };
 }
 /** Yalnızca seçili manzara bellekte durur. Yenisi bütünüyle hazır olana kadar eskisi ekranda kalır. */

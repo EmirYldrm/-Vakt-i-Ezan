@@ -5,8 +5,8 @@ import type { VakitAdi } from '../vakit/hesap';
  * `kaynak` kitap, bölüm ve uluslararası hadis numarasıdır. Hadis sayı vermiyorsa `sayi` 0'dır ve hedefi kişi seçer.
  * Metinlerin yayından önce bir ilahiyatçıya kontrol ettirilmesi önerilir.
  */
-export type Zikir = { id: string; ad: string; arapca: string; okunus: string; anlam: string; sayi: number; secenek?: number[]; not: string; kaynak: string; /** Sırayla okunan dizide yer almaz */ tek?: boolean };
-export type ZikirGrubu = { id: 'namaz' | 'sabah' | 'gun' | 'uyku'; ad: string; alt: string; /** Birbiri ardına okunan dizi */ sirali: boolean; zikirler: Zikir[] };
+export type Zikir = { id: string; ad: string; arapca: string; okunus: string; anlam: string; sayi: number; secenek?: number[]; not: string; kaynak: string; /** Sırayla okunan dizide yer almaz */ tek?: boolean; /** Kişinin kendi yazdığı: kaynağı yoktur, hazır zikirlerle karıştırılmaz */ ozel?: boolean };
+export type ZikirGrubu = { id: 'namaz' | 'sabah' | 'gun' | 'uyku' | 'benim'; ad: string; alt: string; /** Birbiri ardına okunan dizi */ sirali: boolean; zikirler: Zikir[] };
 
 const TEHLIL = {
   arapca: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
@@ -68,8 +68,24 @@ export const ZIKIR_GRUPLARI: ZikirGrubu[] = [
 ];
 export const zikirBul = (id: string) => ZIKIR_GRUPLARI.flatMap((g) => g.zikirler).find((z) => z.id === id);
 
+/** Kişinin kendi yazdığı zikir; sayi 0 ise serbest sayılır */
+export type OzelZikir = { id: string; ad: string; metin: string; sayi: number };
+export const OZEL_SINIR = { ad: 60, metin: 600, sayi: 10_000, adet: 50 };
+export const ozelZikir = (o: OzelZikir): Zikir => {
+  const arapca = /[\u0600-\u06ff]/.test(o.metin);
+  return { id: o.id, ad: o.ad, arapca: arapca ? o.metin : '', okunus: arapca ? o.ad : o.metin || o.ad, anlam: '', sayi: o.sayi, not: '', kaynak: '', ozel: true };
+};
+/** Kişinin listesi: seçtiği hazır zikirler ve kendi yazdıkları, eklediği sırayla */
+export const benimGrubum = (liste: string[], ozel: OzelZikir[]): ZikirGrubu => ({
+  id: 'benim', ad: 'Zikir listem', alt: 'Kendi seçtiklerin', sirali: true,
+  zikirler: liste.flatMap((id) => {
+    const o = ozel.find((x) => x.id === id), z = o ? ozelZikir(o) : zikirBul(id);
+    return z ? [{ ...z, tek: false }] : [];
+  }),
+});
+
 /** Hedef seçenekleri; 0 serbest sayımdır */
-export const hedefSecenekleri = (z: Zikir) => (z.sayi === 0 ? [0, 33, 100] : z.secenek ? [...z.secenek, 0] : z.sayi >= 33 ? [z.sayi, 0] : []);
+export const hedefSecenekleri = (z: Zikir) => (z.ozel ? [] : z.sayi === 0 ? [0, 33, 100] : z.secenek ? [...z.secenek, 0] : z.sayi >= 33 ? [z.sayi, 0] : []);
 
 /** Şu an için en uygun grup: vakit yeni girdiyse namaz tesbihatı, sonra günün vaktine göre */
 export const onerilenGrup = (vakit: VakitAdi, dakika: number): ZikirGrubu['id'] => {

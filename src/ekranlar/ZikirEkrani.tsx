@@ -43,6 +43,9 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
   const zaman = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(zaman.current), []);
 
+  // Halka sayfaya değil bu kutuya göre çizilir: üst çubuk ve kenar boşluğu düşülmezse parmağın altına kayar
+  const kutu = useRef<React.ComponentRef<typeof Pressable>>(null);
+  const dalga = (x: number, y: number) => kutu.current?.measure((_x, _y, _g, _b, sx, sy) => { hx.value = x - sx; hy.value = y - sy; halka.value = 0; halka.value = withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }); });
   const say = (e?: GestureResponderEvent) => {
     if (an.current.sira >= liste.length || bekle.current) return;
     uyanik.dokun();
@@ -51,7 +54,7 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
     ip.value = withTiming(n, { duration: azHareket ? 0 : 240, easing: Easing.out(Easing.cubic) });
     // sayarken açıklamalar geri çekilir, durunca döner
     sakin.value = withSequence(withTiming(1, { duration: 500 }), withDelay(3200, withTiming(0, { duration: 1400 })));
-    if (e && !azHareket) { hx.value = e.nativeEvent.pageX; hy.value = e.nativeEvent.pageY; halka.value = 0; halka.value = withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }); }
+    if (e && !azHareket) dalga(e.nativeEvent.pageX, e.nativeEvent.pageY);
     if (son) titre(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
     else titre(() => Haptics.impactAsync(n % 33 === 0 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light));
     if (!son) return yaz(an.current.sira, n);
@@ -68,7 +71,7 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
   const sakinStil = useAnimatedStyle(() => ({ opacity: 1 - sakin.value * 0.72 }));
   const nefesStil = useAnimatedStyle(() => ({ opacity: 0.35 + nefes.value * 0.4, transform: [{ scale: 0.94 + nefes.value * 0.12 }] }));
   const halkaStil = useAnimatedStyle(() => ({ opacity: (1 - halka.value) * 0.5, transform: [{ translateX: hx.value - 60 }, { translateY: hy.value - 60 }, { scale: 0.25 + halka.value * 1.1 }] }));
-  const uzun = z.arapca.length > 160, arapcaBoy = z.arapca.length < 34 ? 46 : z.arapca.length < 110 ? 33 : 26;
+  const uzun = z.arapca.length > 160 || (!!z.ozel && z.okunus.length > 180), arapcaBoy = z.arapca.length < 34 ? 46 : z.arapca.length < 110 ? 33 : 26;
   const bugun = kayit.gunler[gunYaz(new Date())] ?? 0;
 
   return (
@@ -96,17 +99,20 @@ export function ZikirEkrani({ secim, kapat }: { secim: ZikirSecimi; kapat: () =>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 26 }}><Dugme ad="Yeniden" ikon="yenile" ikincil onPress={bastan} style={{ flex: 1 }} /><Dugme ad="Bitir" ikon="tik" onPress={kapat} style={{ flex: 1 }} /></View>
         </Animated.View>
       ) : (
-        <Pressable onPress={say} accessibilityRole="button"
+        <Pressable ref={kutu} onPress={say} accessibilityRole="button"
           accessibilityLabel={`${z.ad}, ${sayi}${hedef ? `, hedef ${hedef}` : ''}. Saymak için dokun`} style={{ flex: 1 }}>
           <View pointerEvents="none" style={st.isikYer}><Animated.View style={nefesStil}><Isik /></Animated.View></View>
           <Animated.View key={`${z.id}`} entering={FadeIn.duration(800)} style={{ flex: 1 }}>
             <ScrollView scrollEnabled={uzun} showsVerticalScrollIndicator={false} pointerEvents={uzun ? 'auto' : 'none'} contentContainerStyle={st.metin}>
               <Metin say={uzun ? say : undefined}>
-                <Yazi boy={arapcaBoy} renk="#fffaf0" style={[GOLGE, { fontFamily: YAZI.arapca, lineHeight: arapcaBoy * 1.95, textAlign: 'center', writingDirection: 'rtl' }]}>{z.arapca}</Yazi>
-                <Yazi k="orta" boy={16.5} renk={USTYAZI} style={[GOLGE, st.orta]}>{z.okunus}</Yazi>
+                {!!z.arapca && <Yazi boy={arapcaBoy} renk="#fffaf0" style={[GOLGE, { fontFamily: YAZI.arapca, lineHeight: arapcaBoy * 1.95, textAlign: 'center', writingDirection: 'rtl' }]}>{z.arapca}</Yazi>}
+                {z.arapca ? <Yazi k="orta" boy={16.5} renk={USTYAZI} style={[GOLGE, st.orta]}>{z.okunus}</Yazi>
+                  : <Yazi k="yari" boy={z.okunus.length < 40 ? 32 : 22} renk="#fffaf0" style={[GOLGE, { textAlign: 'center', lineHeight: z.okunus.length < 40 ? 44 : 34 }]}>{z.okunus}</Yazi>}
                 <Animated.View style={[{ gap: 16, alignItems: 'center' }, sakinStil]}>
-                  <Yazi boy={14.5} renk={SOLUK} style={[GOLGE, st.orta]}>{z.anlam}</Yazi>
-                  <View style={st.hadis}><Yazi boy={13} renk={SOLUK} style={[st.orta, { lineHeight: 19 }]}>{z.not}</Yazi><Yazi k="yari" boy={12.5} renk={ALTIN} style={st.orta}>{z.kaynak}</Yazi></View>
+                  {z.ozel ? <Yazi k="yari" boy={12.5} renk={ALTIN} style={[GOLGE, st.orta]}>Kendi eklediğin</Yazi> : <>
+                    <Yazi boy={14.5} renk={SOLUK} style={[GOLGE, st.orta]}>{z.anlam}</Yazi>
+                    <View style={st.hadis}><Yazi boy={13} renk={SOLUK} style={[st.orta, { lineHeight: 19 }]}>{z.not}</Yazi><Yazi k="yari" boy={12.5} renk={ALTIN} style={st.orta}>{z.kaynak}</Yazi></View>
+                  </>}
                 </Animated.View>
               </Metin>
             </ScrollView>

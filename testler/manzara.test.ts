@@ -4,13 +4,13 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { sahneSksl } from '../src/sahne/golgelendirici';
-import { figurBilgisi, GORSEL_G, MANZARA_KIMLIKLERI, MANZARALAR, sahneOlculeri, type ManzaraKimligi } from '../src/sahne/manzaralar';
+import { figurBilgisi, GORSEL_G, kandiller, MANZARA_KIMLIKLERI, MANZARALAR, sahneOlculeri, type ManzaraKimligi } from '../src/sahne/manzaralar';
 import { vakitTonu } from '../src/sahne/ton';
 
 const yeniler = MANZARA_KIMLIKLERI.filter((k) => k !== 'koy');
 const klasor = (k: ManzaraKimligi) => (k === 'koy' ? 'assets/sahne' : `assets/manzara/${k}`);
 const pngOlcusu = (f: string) => { const b = fs.readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
-const kod = (k: ManzaraKimligi) => sahneSksl({ ...MANZARALAR[k].kod, g: GORSEL_G, y: MANZARALAR[k].boy, ton: k !== 'koy', kandilEn: MANZARALAR[k].serefe[2] });
+const kod = (k: ManzaraKimligi) => sahneSksl({ ...MANZARALAR[k].kod, g: GORSEL_G, y: MANZARALAR[k].boy, ton: k !== 'koy', kandil: kandiller(MANZARALAR[k]) });
 
 test('ilk sürümde varsayılan ve 10 yeni manzara var', () => {
   assert.equal(MANZARA_KIMLIKLERI[0], 'koy');

@@ -29,16 +29,16 @@ const kisi = (ad: string): Kisi => {
     f: alti('f', ''), fa: alti('f', '~'), b: alti('b', ''), ba: alti('b', '~'), dur: [no(`${ad}/fd`), no(`${ad}/fd~`), no(`${ad}/bd`), no(`${ad}/bd~`)],
     kiyam: varsa(`${ad}/kiyam`), ruku: varsa(`${ad}/ruku`), secde: varsa(`${ad}/secde`), kade: varsa(`${ad}/kade`),
     of: [of0, of1 < 0 ? of0 : of1], ofa: [of0a, of1a < 0 ? of0a : of1a], ob: varsa(`${ad}/ob0`), oba: varsa(`${ad}/ob0~`),
-    adim: cocuk ? 44 : 54, hiz: ad === 'nine' || ad === 'e3' || ad === 'e7' ? 27 : cocuk ? 44 : 37,
+    adim: cocuk ? 39 : 48, hiz: ad === 'nine' || ad === 'e3' || ad === 'e7' ? 27 : cocuk ? 44 : 37,
   };
 };
-const KISILER = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'imam', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'nine', 'c1', 'c2', 'c3', 'c4', 'c5', 'simitci', 'bekci', 'copcu', 'satici', 'manav', 'hattat', 'baston'] as const;
+const KISILER = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14', 'imam', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'nine', 'c1', 'c2', 'c3', 'c4', 'c5', 'simitci', 'bekci', 'copcu', 'satici', 'manav', 'hattat', 'baston'] as const;
 const K = KISILER.map(kisi);
 const kim = (ad: (typeof KISILER)[number]) => KISILER.indexOf(ad);
 const dizi = (ad: string, n: number) => Array.from({ length: n }, (_, i) => [no(`${ad}${i}`), no(`${ad}${i}~`)]);
 const F = {
-  rahle: no('rahle'), puset: [no('puset'), no('puset~')], semsiye: [0, 1, 2].map((i) => no(`semsiye${i}`)), isik: no('isik'), far: no('far'), stop: no('stop'),
-  araba: [0, 1, 2, 3].map((i) => no(`araba${i}`)), arabaK: [0, 1, 2, 3].map((i) => no(`araba${i}k`)),
+  rahle: no('rahle'), puset: [no('puset'), no('puset~')], semsiye: [0, 1, 2].map((i) => no(`semsiye${i}`)), isik: no('isik'), far: no('far'),
+  araba: [0, 1, 2, 3].map((i) => no(`araba${i}`)),
   kedi: dizi('kedi/', 4), tekir: dizi('tekir/', 4), kopek: dizi('kopek/', 4), guvercin: dizi('guvercin/', 2), ordek: [no('ordek'), no('ordek~')],
   supur: dizi('copcu/s', 4), satici: dizi('satici/e', 2), manav: dizi('manav/e', 2), comelE: dizi('c2/c', 2), comelK: dizi('c4/c', 2),
 };
@@ -54,14 +54,14 @@ const yol = (p: Nokta[]): Yol => {
 };
 const ters = (p: Nokta[]): Nokta[] => p.map((q, i): Nokta => { const j = p.length - 1 - i; return [p[j][0], p[j][1], j > 0 ? p[j - 1][2] : p[0][2]]; });
 /** Cami tarafındaki kaldırım: ağacın arkasından çeşmenin, çardağın önünden manava */
-const KALDIRIM: Nokta[] = [[250, 1592, 2], [175, 1642, 2], [122, 1702, 2], [116, 1788, 2], [160, 1846, 2], [270, 1900, 2], [400, 1962, 2], [560, 2062, 2], [720, 2160, 2], [880, 2262, 2], [1010, 2352, 2], [1150, 2440, 2], [1246, 2520, 2], [1300, 2612, 2], [1396, 2722, 2], [1490, 2830, 2]];
+const KALDIRIM: Nokta[] = [[250, 1592, 2], [175, 1642, 2], [122, 1702, 2], [116, 1788, 2], [160, 1846, 2], [270, 1900, 2], [400, 1962, 2], [560, 2062, 2], [720, 2160, 2], [880, 2262, 2], [984, 2370, 2], [1150, 2440, 2], [1222, 2532, 2], [1280, 2616, 2], [1396, 2722, 2], [1490, 2830, 2]];
 const ALT: Nokta[] = [[186, 2092, 2], [264, 2168, 2], [345, 2222, 2], [440, 2300, 2], [560, 2398, 2], [700, 2520, 2]];
 const KOPRU: Nokta[] = [[440, 1464, 1], [372, 1426, 1], [305, 1409, 1], [236, 1419, 1], [206, 1452, 1], [146, 1516, 1], [56, 1582, 1], [-50, 1652, 1]];
 const KAPI: Nokta[] = [[250, 1592, 2], [175, 1642, 2], [122, 1702, 2], [116, 1788, 2], [160, 1846, 2], [270, 1900, 2], [400, 1950, 2], [470, 1930, 2], [474, 1898, 1], [520, 1858, 1], [600, 1815, 1]];
-const BAHCE: Nokta[] = [[1490, 2830, 2], [1396, 2722, 2], [1300, 2612, 2], [1246, 2520, 2], [1150, 2440, 2], [1010, 2352, 2], [962, 2268, 2], [1010, 2168, 2], [1078, 2052, 2], [1092, 1960, 2], [1106, 1908, 2]];
-const GECIT: Nokta[] = [[186, 2092, 2], [264, 2168, 2], [345, 2214, 2], [560, 2082, 2], [720, 2160, 2], [880, 2262, 2], [1010, 2352, 2], [1150, 2440, 2], [1246, 2520, 2], [1300, 2612, 2], [1396, 2722, 2], [1490, 2830, 2]];
+const BAHCE: Nokta[] = [[1490, 2830, 2], [1396, 2722, 2], [1280, 2616, 2], [1222, 2532, 2], [1150, 2440, 2], [984, 2370, 2], [962, 2268, 2], [1010, 2168, 2], [1078, 2052, 2], [1092, 1960, 2], [1106, 1908, 2]];
+const GECIT: Nokta[] = [[186, 2092, 2], [264, 2168, 2], [345, 2214, 2], [560, 2082, 2], [720, 2160, 2], [880, 2262, 2], [984, 2370, 2], [1150, 2440, 2], [1222, 2532, 2], [1280, 2616, 2], [1396, 2722, 2], [1490, 2830, 2]];
 const KALDIRIM_Y = yol(KALDIRIM), KALDIRIM_T = yol(ters(KALDIRIM)), ALT_Y = yol(ALT), ALT_T = yol(ters(ALT)), KOPRU_Y = yol(KOPRU), KOPRU_T = yol(ters(KOPRU)), GECIT_Y = yol(GECIT);
-const manavaDek = (s: Nokta[]) => { const i = KALDIRIM.findIndex((q) => q[0] === 1300); return [...s.slice(0, i), [1338, 2664, 2] as Nokta]; };
+const manavaDek = (s: Nokta[]) => { const i = KALDIRIM.findIndex((q) => q[0] === 1280); return [...s.slice(0, i), [1338, 2664, 2] as Nokta]; };
 const MANAV_G = yol(manavaDek(KALDIRIM)), MANAV_D = yol(ters(manavaDek(KALDIRIM)));
 /** Durulan yer yolun ucudur; dönüşte aynı yoldan geri gidilir */
 const gidis = (p: Nokta[]) => ({ g: yol(p), d: yol(ters(p)) });
@@ -93,10 +93,10 @@ const yerinde = (r: Yol, m: number): [number, number, number, number, number] =>
   const k = Math.min(1, Math.max(0, (m - u[i - 1]) / Math.max(1, u[i] - u[i - 1]))), a = p[i - 1], b = p[i];
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, b[0] - a[0], b[1] - a[1], a[2]];
 };
-/** Şadırvanın ya da son cemaat yeri sütunlarının ardındakiler arka katmanda çizilir */
+/** Şadırvanın, soldaki revağın ya da son cemaat yeri sütunlarının ardındakiler arka katmanda çizilir */
 const katman = (k: number, x: number, y: number) => {
   'worklet';
-  return k === 1 && y < 1735 && (x < 850 || y < 1672) ? 0 : k;
+  return k === 1 && (x < 850 ? y < 1735 : y < 1648 + 0.4 * (x - 965)) ? 0 : k;
 };
 
 type Cikti = Yer[];
@@ -169,18 +169,31 @@ export const cemaatAni = (s: number, v: SehirVakti, hizli: boolean): [number, nu
   }
   return [-1, 0];
 };
-const SAF_YER: [number, number][] = [];
-for (let r = 0; r < 4; r++) for (let j = 0; j < 5; j++) SAF_YER.push([940 - 56 * r + 30 * j, 1722 + 30 * r + 13 * j]);
-const SAF_KIM = (['e7', 'e2', 'e5', 'e10', 'e3', 'e1', 'e4', 'e8', 'e9', 'e6', 'e2', 'e10', 'e1', 'e5', 'e8', 'e6', 'e9', 'e4', 'e2', 'e1'] as const).map(kim);
-const saftaYol = (i: number) => {
-  const [x, y] = SAF_YER[i];
-  return gidis(i % 3 === 2 ? [...BAHCE, [1062, 1886, 1], [1024, 1846, 1], [x + 26, y + 14, 1], [x, y, 1]] : [...KAPI, [690, 1828, 1], [x - 24, y + 8, 1], [x, y, 1]]);
+/** Avludan kapıya: son cemaat yerinin basamakları, sütunun ardından camiye */
+const BASAMAK: Nokta[] = [[690, 1828, 1], [840, 1760, 1], [896, 1676, 1], [908, 1634, 1]], ESIK: Nokta[] = [[945, 1620, 1], [986, 1609, 1]];
+const SOL_YOL: Nokta[] = [[560, 1772, 1], [474, 1726, 1], [476, 1676, 1], [566, 1636, 1], [588, 1600, 1]];
+const BAHCEDEN: Nokta[] = [...BAHCE, [1062, 1886, 1], [1024, 1846, 1]];
+type Tur = 'sol' | 'on' | 'hali';
+/** Kapıdan içeri girdikten sonra kılınacak yere giden yol */
+const yereYol = (tur: Tur, x: number, y: number): Nokta[] => {
+  const son: Nokta = [x, y, 1];
+  if (tur === 'sol') return [...SOL_YOL, son];
+  if (tur === 'hali') return [[690, 1828, 1], [x - 24, y + 8, 1], son];
+  return x < 850 ? [...BASAMAK, [872, 1602, 1], son] : x < 940 ? [...BASAMAK, son] : [...BASAMAK, [945, 1628, 1], son];
 };
-const SAF = SAF_YER.map(([x, y], i) => ({ x, y, i: SAF_KIM[i], ...saftaYol(i) }));
+/** Cami dolunca safların taştığı yerler. İmam içeridedir, dışarıdan görünmez; şadırvanın çevresi boş kalır */
+const SAF_YER: [Tur, number, number][] = [];
+for (let r = 4; r >= 0; r--) for (let j = 0; j < 3; j++) SAF_YER.push(['sol', 508 + 39 * r - 26 * j, 1622 - 13 * r - 11.5 * j]);         // bahçenin solundaki revak
+for (const x of [724, 749, 774, 799, 824, 847, 870, 894, 972, 997, 1022, 1047, 1071, 1095, 1119]) SAF_YER.push(['on', x, x < 960 ? 1599 + 0.4 * (x - 850) : 1632 + 0.27 * (x - 966)]);   // son cemaat yeri; kapının önü açık
+SAF_YER.sort((a, b) => zar(a[1], a[2]) - zar(b[1], b[2]));
+/** Halının üst kenarından ayak ucuna; t saf boyunca 0..1 */
+const HALIDA = (sira: number, t: number): [number, number] => [918 - 55 * sira + 150 * t, 1716 + 29.5 * sira + 65 * t];
+for (const t of [0.3, 0.48, 0.12, 0.66, 0.84]) SAF_YER.push(['hali', ...HALIDA(0, t)]);
+export const SAF_ADEDI = { revak: 30, hali: 5 };
+const ERKEKLER = (['e7', 'e2', 'e13', 'e10', 'e3', 'e11', 'e1', 'e4', 'e8', 'e14', 'e9', 'e6', 'e12', 'e5'] as const).map(kim);
+const SAF = SAF_YER.map(([tur, x, y], n) => ({ x, y, hali: tur === 'hali', i: ERKEKLER[(n * 5) % ERKEKLER.length], ...gidis([...(tur !== 'sol' && n % 3 === 2 ? BAHCEDEN : KAPI), ...(tur !== 'sol' && n % 3 === 2 ? yereYol(tur, x, y).slice(tur === 'on' ? 2 : 1) : yereYol(tur, x, y))]) }));
 const KADIN_KIM = (['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k2', 'k1'] as const).map(kim);
-const KAPIDAN: Nokta[] = [[998, 1606, 1], [948, 1642, 1], [926, 1672, 1]];
-const IMAM_YER: Nokta = [1052, 1712, 1], IMAM = kim('imam'), IMAM_YOL = gidis([...KAPIDAN, [990, 1696, 1], IMAM_YER]);
-const ICERI = [0, 1].map((n) => gidis([...(n ? [...BAHCE, [1062, 1886, 1], [1024, 1846, 1], [960, 1760, 1]] : [...KAPI, [690, 1828, 1], [840, 1760, 1]]) as Nokta[], ...ters(KAPIDAN).map((q): Nokta => [q[0], q[1], 1])]));
+const ICERI = [gidis([...BAHCEDEN, [960, 1760, 1], ...BASAMAK.slice(2), ...ESIK]), gidis([...KAPI, ...BASAMAK, ...ESIK])];
 /** Hanımlar caminin içinde kılar: yalnızca kapıya gidişleri ve çıkışları görünür */
 const KADIN_YOL = ICERI[0];
 
@@ -203,7 +216,7 @@ const cemaattenBiri = (c: Cikti, p: Safta, n: number, adet: number, a: number, v
   if (a < farz) { dur(c, p.i, p.x, p.y, 1, -1, t, 1); return; }
   if (a < bitis) { kilan(c, p.i, p.x, p.y, namazDurusu(a - farz, rekat, FARZ_KIYAM), t, 1); return; }
   // tesbihat; ardından arka saflardan başlayarak dağılırlar, kimi son sünneti kılar
-  let kalk = bitis + 85 + (adet - 1 - n) * 5 + zar(n, 9) * 16;
+  let kalk = bitis + 85 + (adet - 1 - n) * 4 + zar(n, 9) * 16;
   if (NAMAZ[vakit][3] && zar(n, vakit + 3) < 0.6) {
     const u = a - bitis - 22 - zar(n, 2) * 10, sure = namazSuresi(2, SUNNET_KIYAM);
     if (u > 0 && u < sure) { kilan(c, p.i, p.x, p.y, namazDurusu(u, 2, SUNNET_KIYAM), t, 1); return; }
@@ -215,24 +228,14 @@ const cemaattenBiri = (c: Cikti, p: Safta, n: number, adet: number, a: number, v
 };
 const cemaat = (c: Cikti, vakit: number, a: number, cuma: boolean, t: number, yagis: boolean) => {
   'worklet';
-  if (yagis) {
-    // yağmurda herkes caminin içine girer, namaz bitince dağılır
-    const cikis = NAMAZ[vakit][2] + namazSuresi(NAMAZ[vakit][1], FARZ_KIYAM) + 90;
-    for (let n = 0; n < 12; n++) {
-      const y = ICERI[n % 2], i = SAF_KIM[n], v = K[i].hiz * 1.25 * buyukluk(1900), g = a + 190 - n * 34, d = a - cikis - n * 13;
-      if (g > 0 && g * v < y.g.u[y.g.u.length - 1]) yuru(c, i, y.g, g * v, 0, 0, true);
-      else if (d > 0 && d * v < y.d.u[y.d.u.length - 1]) yuru(c, i, y.d, d * v, 0, 0, true);
-    }
-  } else {
-    for (let n = 0; n < SAF.length; n++) cemaattenBiri(c, SAF[n], n, SAF.length, a, vakit, cuma, t, false);
-    const kamet = cuma ? HUTBE + 60 : NAMAZ[vakit][2], rekat = cuma ? 2 : NAMAZ[vakit][1], bitis = kamet + namazSuresi(rekat, FARZ_KIYAM), v = 40, son = IMAM_YOL.g.u[IMAM_YOL.g.u.length - 1], yola = (cuma ? 52 : kamet - 10) - son / v, kalk = bitis + 120;
-    const [x, y] = IMAM_YER;
-    if (a > yola && a < yola + son / v) yuru(c, IMAM, IMAM_YOL.g, (a - yola) * v);
-    else if (a >= yola && a < kamet) { if (cuma) dur(c, IMAM, x, y, -1, 1, t, 1); else dur(c, IMAM, x, y, 1, -1, t, 1); }     // hutbede cemaate dönük
-    else if (a >= kamet && a < bitis) kilan(c, IMAM, x, y, namazDurusu(a - kamet + 0.6, rekat, FARZ_KIYAM), t, 1);
-    else if (a >= bitis && a < kalk) otur(c, IMAM, x, y, -1, 1, t, 1, 0, 0.012);                                            // selamdan sonra cemaate döner
-    else if (a >= kalk && a < kalk + son / v) yuru(c, IMAM, IMAM_YOL.d, (a - kalk) * v);
+  // önce caminin içi dolar; geç kalanlar revaklarda saf tutar, birkaç kişi de avludaki halılarda. Yağmurda halılar boş kalır
+  const farz = cuma ? HUTBE + 60 : NAMAZ[vakit][2], dagilis = farz + namazSuresi(cuma ? 2 : NAMAZ[vakit][1], FARZ_KIYAM) + 90;
+  for (let n = 0; n < 14; n++) {
+    const y = ICERI[n % 2], i = ERKEKLER[(n * 3 + vakit) % ERKEKLER.length], v = K[i].hiz * 1.25 * buyukluk(1900), g = a + 325 - n * 19 - zar(n, vakit) * 8, d = a - dagilis - n * 12;
+    if (g > 0 && g * v < y.g.u[y.g.u.length - 1]) yuru(c, i, y.g, g * v, 0, 0, yagis);
+    else if (d > 0 && d * v < y.d.u[y.d.u.length - 1]) yuru(c, i, y.d, d * v, 0, 0, yagis);
   }
+  for (let n = 0; n < SAF.length; n++) if (!yagis || !SAF[n].hali) cemaattenBiri(c, SAF[n], n, SAF.length, a, vakit, cuma, t, yagis);
   // hanımlar kametten önce içeri girer, namaz ve tesbihattan sonra teker teker çıkar
   const kamet = cuma ? HUTBE + 60 : NAMAZ[vakit][2], cikis = kamet + namazSuresi(cuma ? 2 : NAMAZ[vakit][1], FARZ_KIYAM) + 95, son = KADIN_YOL.g.u[KADIN_YOL.g.u.length - 1];
   for (let n = 0; n < KADIN_KIM.length; n++) {
@@ -243,14 +246,15 @@ const cemaat = (c: Cikti, vakit: number, a: number, cuma: boolean, t: number, ya
 };
 
 // ——— vakit içinde tek başına kılanlar
-const tekYer = (ad: (typeof KISILER)[number], x: number, y: number, tur: 'avlu' | 'son' | 'icerde', sure: number, ofset: number, abdest: boolean) => {
-  const son: Nokta = [x, y, 1];
-  const p: Nokta[] = tur === 'son' ? [...KAPI, [840, 1760, 1], [926, 1672, 1], [948, 1642, 1], [980, 1618, 1], son] : [...KAPI, son];
-  return { i: kim(ad), x, y, sure, ofset, abdest, icerde: tur === 'icerde', ...(tur === 'icerde' ? KADIN_YOL : gidis(p)), a: gidis([...KAPI, [652, 1786, 1]]), ad: yol([[652, 1786, 1], ...p.slice(tur === 'son' ? -4 : -1)]) };
+const tekYer = (ad: (typeof KISILER)[number], x: number, y: number, tur: Tur | 'icerde', sure: number, ofset: number, abdest: boolean) => {
+  const p = tur === 'icerde' ? [] : yereYol(tur, x, y);
+  return { i: kim(ad), x, y, sure, ofset, abdest, icerde: tur === 'icerde', acikta: tur === 'hali', ...(tur === 'icerde' ? KADIN_YOL : gidis([...KAPI, ...p])), a: gidis([...KAPI, [652, 1792, 1]]), ad: yol([[652, 1792, 1], ...p]) };
 };
+/** Yalnızca serili halılarda ve revaklarda kılınır */
 export const TEKLER = [
-  tekYer('e4', 700, 1822, 'avlu', 430, 0, true), tekYer('e9', 884, 1752, 'avlu', 520, 190, false), tekYer('e6', 992, 1618, 'son', 610, 350, true), tekYer('k3', 998, 1606, 'icerde', 470, 90, false),
-  tekYer('e8', 800, 1808, 'avlu', 560, 410, true), tekYer('k5', 998, 1606, 'icerde', 590, 300, false), tekYer('e3', 1078, 1648, 'son', 680, 520, false), tekYer('k6', 998, 1606, 'icerde', 640, 480, false), tekYer('e1', 960, 1786, 'avlu', 740, 230, false),
+  tekYer('e4', ...HALIDA(1, 0.3), 'hali', 430, 0, true), tekYer('e9', ...HALIDA(0, 0.5), 'hali', 520, 190, false), tekYer('e6', 1000, 1641, 'on', 610, 350, true), tekYer('k3', 998, 1606, 'icerde', 470, 90, false),
+  tekYer('e8', ...HALIDA(2, 0.55), 'hali', 560, 410, true), tekYer('k5', 998, 1606, 'icerde', 590, 300, false), tekYer('e3', 586, 1596, 'sol', 680, 520, false), tekYer('k6', 998, 1606, 'icerde', 640, 480, false), tekYer('e1', ...HALIDA(1, 0.75), 'hali', 740, 230, false),
+  tekYer('e13', 808, 1582, 'on', 700, 60, true),
 ];
 /** Bu saatte tek başına namaz kılınır mı; kerahat vakitlerinde kimse durmaz. 0..1 */
 export const tekNamazOlasiligi = (s: number, v: SehirVakti) => {
@@ -269,14 +273,14 @@ const tekKilanlar = (c: Cikti, s: number, v: SehirVakti, t: number, hizli: boole
   'worklet';
   for (let n = 0; n < TEKLER.length; n++) {
     const p = TEKLER[n];
-    if (yagis && p.y > 1700) continue;                          // yağmurda yalnızca kapalı yerler
+    if (yagis && p.acikta) continue;                          // yağmurda yalnızca kapalı yerler
     const d = Math.floor((t + p.ofset) / p.sure), u = t + p.ofset - d * p.sure, s0 = hizli ? s : (s - u + 86400) % 86400;
     if (zar(n + 31, d) > tekNamazOlasiligi(s0, v) || cemaatAni(s0 + 60, v, hizli)[0] >= 0 || cemaatAni(s0 + 260, v, hizli)[0] >= 0) continue;
     const hiz = K[p.i].hiz * 1.1 * buyukluk(1880), ab = p.abdest ? p.a.g : p.g, l1 = ab.u[ab.u.length - 1] / hiz;
     if (u < l1) { yuru(c, p.i, ab, u * hiz, 0, 0, yagis); continue; }
     let w = u - l1;
     if (p.abdest) {
-      if (w < 16) { otur(c, p.i, 652, 1786, 1, -1, t, 1, 0, 0.05); continue; }   // şadırvanda abdest
+      if (w < 16) { otur(c, p.i, 652, 1792, 1, -1, t, 1, 0, 0.05); continue; }   // şadırvanda abdest
       w -= 16;
       const l2 = p.ad.u[p.ad.u.length - 1] / hiz;
       if (w < l2) { yuru(c, p.i, p.ad, w * hiz); continue; }
@@ -296,20 +300,22 @@ const tekKilanlar = (c: Cikti, s: number, v: SehirVakti, t: number, hizli: boole
 type Halka = { x: number; y: number; rx: number; ry: number; giris: Nokta[]; k: number; rahle: boolean };
 const AGAC_ALTI: Halka = { x: 1292, y: 1974, rx: 112, ry: 60, giris: BAHCE, k: 2, rahle: true };
 const AVLU_HALI: Halka = { x: 579, y: 1712, rx: 62, ry: 30, giris: KAPI, k: 1, rahle: false };
+/** Hoca derse caminin kapısından gelir, vakit yaklaşınca yine camiye döner */
+const CAMIDEN: Nokta[] = [...ters([...BASAMAK.slice(2), ...ESIK]), [960, 1760, 1], [1024, 1846, 1], [1062, 1886, 1], [1106, 1908, 2]];
 const halkaKur = (h: Halka, adlar: (typeof KISILER)[number][], bas: number) => adlar.map((ad, n) => {
   const a = bas + (n / adlar.length) * Math.PI * 2, x = h.x + Math.cos(a) * h.rx, y = h.y + Math.sin(a) * h.ry;
-  return { i: kim(ad), x, y, dx: h.x - x, dy: h.y - y, k: h.k, rahle: h.rahle, ...gidis([...h.giris, [x, y, h.k]]) };
+  return { i: kim(ad), x, y, dx: h.x - x, dy: h.y - y, k: h.k, rahle: h.rahle, ...gidis([...(ad === 'imam' ? CAMIDEN : h.giris), [x, y, h.k]]) };
 });
 type Uye = ReturnType<typeof halkaKur>[number];
 const COCUK_HALKA = halkaKur(AGAC_ALTI, ['imam', 'c1', 'c5', 'e6', 'c2', 'c3', 'c1', 'c5'], -0.95), AKSAM_HALKA = halkaKur(AGAC_ALTI, ['imam', 'e8', 'e1', 'e9', 'e4', 'e5', 'e10', 'e2'], -0.95);
-const KADIN_HALKA = halkaKur(AVLU_HALI, ['k4', 'k1', 'k6', 'k3', 'k2'], -1.2), ERKEK_HALKA = halkaKur(AVLU_HALI, ['e7', 'e4', 'e10', 'e6', 'e3'], -1.2);
+const ERKEK_HALKA = halkaKur(AVLU_HALI, ['e7', 'e4', 'e10', 'e6', 'e3'], -1.2);
 /** Halkaların toplanma ve dağılma saatleri: sabahtan başlar, namazlarda ara verir, yatsıdan sonra dağılır */
 export const halkaSaatleri = (v: SehirVakti) => {
   const [, gunes, ogle, ikindi, aksam, yatsi] = v.e, uzun = (l: [number, number][]) => l.filter(([a, b]) => b - a > 900);
   const gece = Math.min(yatsi + 4200, 86400 - 600);
   return {
     cocuk: uzun([[gunes + 2700, ogle - 420], [ogle + 1500, ikindi - 420], [ikindi + 1500, aksam - 900]]), aksam: uzun([[aksam + 1200, yatsi - 420], [yatsi + 1260, gece]]),
-    kadin: uzun([[gunes + 6300, ogle - 1200], [ogle + 1800, ikindi - 900]]), erkek: uzun([[ikindi + 1700, aksam - 1500], [aksam + 1300, yatsi - 480], [yatsi + 1400, gece - 900]]),
+    erkek: uzun([[ikindi + 1700, aksam - 1500], [aksam + 1300, yatsi - 480], [yatsi + 1400, gece - 900]]),
   };
 };
 export type HalkaSaatleri = ReturnType<typeof halkaSaatleri>;
@@ -345,7 +351,7 @@ export const kalabalik = (s: number, v: SehirVakti) => {
 };
 type Yolcu = { kim: number[]; aralik: number[]; yollar: Yol[]; sure: number; ofset: number; esik: number; saat?: [number, number]; puset?: boolean; hiz?: number; durak?: [number, number] };
 const y_ = (adlar: (typeof KISILER)[number][], yollar: Yol[], sure: number, ofset: number, esik: number, ek: Partial<Yolcu> = {}): Yolcu =>
-  ({ kim: adlar.map(kim), aralik: adlar.map((_, i) => (i % 2 ? 1 : -1) * 15 * Math.ceil(i / 2) || 0), yollar, sure, ofset, esik, ...ek });
+  ({ kim: adlar.map(kim), aralik: adlar.map((_, i) => (i % 2 ? 1 : -1) * 25 * Math.ceil(i / 2) || 0), yollar, sure, ofset, esik, ...ek });
 const YOLCULAR: Yolcu[] = [
   y_(['e4', 'k2'], [KALDIRIM_Y, KALDIRIM_T], 96, 0, 0.35), y_(['k1', 'c4'], [KALDIRIM_T, KALDIRIM_Y], 124, 55, 0.5, { puset: true }), y_(['e9', 'baston'], [KALDIRIM_Y, ALT_Y], 131, 88, 0.55),
   y_(['e1'], [KALDIRIM_T, ALT_T, KALDIRIM_Y], 89, 30, 0.12), y_(['k3'], [ALT_Y, KALDIRIM_T], 78, 12, 0.3), y_(['e8'], [KALDIRIM_Y, KALDIRIM_T], 109, 71, 0.6), y_(['e3'], [ALT_T, KALDIRIM_T], 158, 20, 0.45),
@@ -356,9 +362,10 @@ const YOLCULAR: Yolcu[] = [
 const ALISVERIS = [{ i: kim('k4'), c: kim('c4'), sure: 118, ofset: 10, esik: 0.45 }, { i: kim('e2'), c: -1, sure: 149, ofset: 95, esik: 0.5 }];
 /** Araba ve yayalar ortak bir düzene uyar: önce arabalar geçer, sonra yayalar karşıya geçerken gelen araba durup bekler */
 export const TRAFIK = 52, GECIS_BASI = 32, GECIS_SONU = 42;
-const INEN = yol([[-150, 1802, 2], [40, 1868, 2], [300, 2060, 2], [600, 2310, 2], [900, 2556, 2], [1300, 2860, 2]]), CIKAN = yol([[1560, 2850, 2], [1190, 2606, 2], [900, 2412, 2], [640, 2216, 2], [430, 2072, 2], [215, 1950, 2], [60, 1838, 2], [-160, 1720, 2]]);
+/** Yol tek yön, tek şerittir: sol yukarıdan sağ aşağıya, yolun ortasından */
+const ARABA_YOLU = yol([[-170, 1722, 2], [30, 1838, 2], [235, 1986, 2], [450, 2136, 2], [640, 2272, 2], [900, 2462, 2], [1200, 2676, 2], [1540, 2918, 2]]);
 /** Arabanın yaya geçidinden önce durduğu yer */
-const DUR_CIZGISI = INEN.u[2] - 62, ARABA_HIZ = 135, DURAN_BASI = 25.5;
+const DUR_CIZGISI = ARABA_YOLU.u[3] - 200, ARABA_HIZ = 135, DURAN_BASI = 25.5;
 export const arabaYolu = (u: number, durur: boolean) => {
   'worklet';
   if (!durur) return u * ARABA_HIZ;
@@ -368,8 +375,7 @@ export const arabaYolu = (u: number, durur: boolean) => {
   if (w <= 0) return DUR_CIZGISI;
   return DUR_CIZGISI + (w < 2.4 ? (ARABA_HIZ * w * w) / 4.8 : ARABA_HIZ * (w - 1.2));
 };
-// caminin köşesinde yol daralır: seferler, iki araba orada karşılaşmayacak biçimde sıralanır
-const SEFER = [{ bas: 0, inen: false, durur: false }, { bas: 2, inen: true, durur: false }, { bas: 10, inen: false, durur: false }, { bas: DURAN_BASI, inen: true, durur: true }, { bas: 46, inen: true, durur: false }];
+const SEFER = [{ bas: 0, durur: false }, { bas: 9, durur: false }, { bas: 16, durur: false }, { bas: DURAN_BASI, durur: true }, { bas: 46, durur: false }];
 const NINE = kim('nine'), C1 = kim('c1');
 const sokak = (c: Cikti, s: number, v: SehirVakti, t: number, hizli: boolean, yagis: boolean, gece: number) => {
   'worklet';
@@ -400,14 +406,11 @@ const sokak = (c: Cikti, s: number, v: SehirVakti, t: number, hizli: boolean, ya
     for (let o = 0; o < 2; o++) {                                // bir önceki turdan yolda kalan da çizilir
       const w = u - q.bas + o * TRAFIK, tur = d - o, renk = Math.floor(zar(n + 3, tur) * 4) % 4;
       if (w < 0 || zar(n + 50, tur) > 0.05 + yogun * 0.75) continue;
-      const m = arabaYolu(w, q.durur), r = q.inen ? INEN : CIKAN;
+      const m = arabaYolu(w, q.durur), r = ARABA_YOLU;
       if (m > r.u[r.u.length - 1]) continue;
       const [x, y] = yerinde(r, m), b = ara(y, [1690, 2052, 2560], [0.66, 1, 1.2]), titre = Math.sin(t * 21) * 0.25;
-      koy(c, (q.inen ? F.araba : F.arabaK)[renk], x, y + titre, b, 2, 0, 14);
-      if (gece > 0.15) {
-        if (q.inen) { koy(c, F.far, x + 118 * b, y + 118 * b, 2.5 * b, 3, 0.68); koy(c, F.isik, x + 24 * b, y + 20 * b, 0.62 * b, 3); koy(c, F.isik, x + 89 * b, y - 4 * b, 0.55 * b, 3); }
-        else { koy(c, F.stop, x + 24 * b, y + 4 * b, 0.9 * b, 3); koy(c, F.stop, x + 89 * b, y - 20 * b, 0.8 * b, 3); }
-      }
+      koy(c, F.araba[renk], x, y + titre, b, 2, 0, 14);
+      if (gece > 0.15) { koy(c, F.far, x + 118 * b, y + 118 * b, 2.5 * b, 3, 0.68); koy(c, F.isik, x + 24 * b, y + 20 * b, 0.62 * b, 3); koy(c, F.isik, x + 89 * b, y - 4 * b, 0.55 * b, 3); }
     }
   }
   // yaya geçidi: arabalar durunca nineyle torunu geçer
@@ -420,7 +423,7 @@ const sokak = (c: Cikti, s: number, v: SehirVakti, t: number, hizli: boolean, ya
 };
 
 // ——— esnaf, hattat, çeşme başındaki çocuklar, hayvanlar
-const SATICI_YOL = gidis([[186, 2092, 2], [264, 2168, 2], [430, 2296, 2], [540, 2400, 2], [506, 2488, 2]]), MANAV_YOL = gidis([...KALDIRIM.slice(0, 13), [1290, 2546, 2]].reverse() as Nokta[]);
+const SATICI_YOL = gidis([[186, 2092, 2], [264, 2168, 2], [430, 2296, 2], [540, 2400, 2], [506, 2488, 2]]), MANAV_YOL = gidis([...KALDIRIM.slice(0, 13), [1296, 2516, 2]].reverse() as Nokta[]);
 const HATTAT_YOL = gidis([...BAHCE.slice(0, 5), [1290, 2400, 1], [1232, 2340, 1], [1140, 2306, 1]]), CIRAK_YOL = gidis([...KALDIRIM.slice(0, 10), [1000, 2350, 1], [1020, 2334, 1]]), COPCU_YOL = gidis([[1490, 2830, 2], [1396, 2722, 2], [1196, 2560, 2], [1130, 2484, 2]]);
 const CESME = [{ i: kim('c4'), f: F.comelK, x: 742, y: 2122, sola: false, ofset: 0 }, { i: kim('c2'), f: F.comelE, x: 868, y: 2166, sola: true, ofset: 9 }].map((q) => ({ ...q, ...gidis([...KALDIRIM.slice(0, 8), [q.x - 20, q.y + 36, 2], [q.x, q.y, 2]]) }));
 const geliyor = (c: Cikti, i: number, r: { g: Yol; d: Yol }, bas: number, son: number, s: number) => {
@@ -437,7 +440,7 @@ const esnaf = (c: Cikti, s: number, v: SehirVakti, t: number, yagis: boolean) =>
   'worklet';
   const [, gunes, , , aksam] = v.e, kepenk = aksam + 3000;
   if (geliyor(c, SATICI, SATICI_YOL, gunes + 3000, kepenk, s)) koy(c, F.satici[Math.sin(t * 1.1) > 0 ? 1 : 0][Math.sin(t * 0.31) > 0.55 ? 0 : 1], 506, 2488, buyukluk(2400) * 0.94, 2, Math.sin(t * 0.9) * 0.012);
-  if (geliyor(c, MANAV, MANAV_YOL, gunes + 2600, kepenk + 700, s)) koy(c, F.manav[Math.sin(t * 0.8 + 2) > 0.1 ? 1 : 0][Math.sin(t * 0.27 + 1) > -0.3 ? 0 : 1], 1290, 2546, buyukluk(2546) * 0.96, 2, Math.sin(t * 0.8) * 0.012);
+  if (geliyor(c, MANAV, MANAV_YOL, gunes + 2600, kepenk + 700, s)) koy(c, F.manav[Math.sin(t * 0.8 + 2) > 0.1 ? 1 : 0][Math.sin(t * 0.27 + 1) > -0.3 ? 0 : 1], 1296, 2516, buyukluk(2546) * 0.96, 2, Math.sin(t * 0.8) * 0.012);
   if (geliyor(c, HATTAT, HATTAT_YOL, gunes + 5400, aksam - 1200, s)) otur(c, HATTAT, 1140, 2306, -1, 1, t, 1, Math.sin(t * 0.7) > 0.5 ? 1 : 0, 0.014);
   if (geliyor(c, CK4, CIRAK_YOL, gunes + 6600, aksam - 1500, s)) dur(c, CK4, 1020, 2334, 1, Math.sin(t * 0.23) > 0.8 ? 1 : -1, t, 1);
   if (geliyor(c, C3, CIRAK_YOL, gunes + 6660, aksam - 1480, s)) otur(c, C3, 1080, 2384, 1, -1, t, 1, 0, 0.03);
@@ -488,7 +491,7 @@ export const sehirAni = (t: number, s: number, v: SehirVakti, h: HalkaSaatleri, 
   if (vakit >= 0) cemaat(c, vakit, a, v.cuma && vakit === 1, t, yagis);
   tekKilanlar(c, s, v, t, hizli, yagis);
   if (!yagis) {
-    const n = halka(c, COCUK_HALKA, h.cocuk, s, t) + halka(c, AKSAM_HALKA, h.aksam, s, t), m = halka(c, KADIN_HALKA, h.kadin, s, t) + halka(c, ERKEK_HALKA, h.erkek, s, t);
+    const n = halka(c, COCUK_HALKA, h.cocuk, s, t) + halka(c, AKSAM_HALKA, h.aksam, s, t), m = halka(c, ERKEK_HALKA, h.erkek, s, t);
     // gece halkaların ortasında fener yanar
     if (gece > 0.15) { const p = 1 + Math.sin(t * 7) * 0.02 + Math.sin(t * 11.3) * 0.015; if (n > 2) koy(c, F.isik, AGAC_ALTI.x, AGAC_ALTI.y + 4, 7.4 * p, 3); if (m > 2) koy(c, F.isik, AVLU_HALI.x, AVLU_HALI.y - 4, 4.4 * p, 3); }
   }
@@ -510,7 +513,7 @@ export const ENGEL: [number, number][][][] = [
     Z1([405, 310], [440, 295], [460, 270], [490, 245], [540, 238], [560, 190], [575, 238], [640, 250], [670, 295], [715, 330], [715, 352], [690, 395], [692, 520], [722, 540], [722, 560], [600, 578], [500, 575], [408, 530], [410, 500], [430, 490], [430, 392], [405, 352]),
     dik(525, 1520, 539, 1626), dik(610, 1498, 627, 1600), dik(440, 1530, 454, 1668), [[426, 1525], [447, 1536], [700, 1468], [700, 1430], [450, 1430]],
     dik(703, 1440, 721, 1565), dik(775, 1475, 791, 1587), dik(854, 1505, 874, 1617), dik(948, 1522, 965, 1643), dik(1034, 1552, 1052, 1669), dik(1126, 1575, 1148, 1699),
-    Z1([665, 205], [775, 240], [775, 285], [665, 250]), Z1([960, 296], [1080, 332], [1080, 378], [960, 342]), Z1([1110, 345], [1238, 384], [1238, 428], [1110, 392]),
+    Z1([536, 160], [645, 196], [645, 246], [536, 208]), Z1([665, 205], [775, 240], [775, 285], [665, 250]), Z1([960, 296], [1080, 332], [1080, 378], [960, 342]), Z1([1110, 345], [1238, 384], [1238, 428], [1110, 392]),
     T1([288, 104], [345, 88], [400, 88], [460, 110], [498, 137], [498, 185], [288, 185]), T1([415, 190], [715, 78], [900, 130], [900, 160], [570, 250]),
   ],
   [
